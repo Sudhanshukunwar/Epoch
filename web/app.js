@@ -1,3 +1,4 @@
+import {museum,alternate} from './museum.js'
 import {archive} from './archive.js'
 import {passport,quiz,poll} from './activities.js'
 import {atlas} from './atlas.js'
@@ -465,7 +466,7 @@ document.addEventListener('click',async e=>{
 const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
 function toolsForView(){return {panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
 function explore(view='atlas'){
- const tabs={atlas:'Globe',eras:'Meanwhile',lives:'People',tales:'Folklore',mystery:'Mysteries',passport:'Passport',sources:'Sources'}
+ const tabs={atlas:'Globe',eras:'Meanwhile',lives:'People',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',sources:'Sources'}
  if(view==='sources')return credits()
  show('<div class=exploreTabs>'+Object.entries(tabs).map(([id,title])=>'<button data-do="explore:'+id+'" aria-pressed="'+(view===id)+'">'+title+'</button>').join('')+'</div>')
  dialog.classList.add('wide')
@@ -473,6 +474,8 @@ function explore(view='atlas'){
  if(tab)tab.scrollIntoView?.({block:'nearest',inline:'center'})
  const context=toolsForView()
  if(['lives','tales','mystery'].includes(view))archive(context,view)
+ if(view==='museum')museum(context)
+ if(view==='fiction')alternate(context)
  if(view==='passport')passport(context)
  if(view==='atlas'||view==='eras')atlas(context,view==='eras')
 }
