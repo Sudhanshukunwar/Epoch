@@ -1,3 +1,5 @@
+import {notes} from './notes.js'
+import {musicUI,toggleMusic} from './music.js'
 import {stories} from './stories.js'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const icons={compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-3 6-5 2 3-6z',chat:'M21 11a9 9 0 0 1-13 8l-6 2 2-6a9 9 0 1 1 17-4M8 10h8M8 14h5',save:'M6 3h12v18l-6-4-6 4z',world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',down:'M6 9l6 6 6-6',book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',x:'M6 6l12 12M6 18 18 6'}
@@ -55,6 +57,14 @@ function toggle(on){
  play.title=on?'Pause animation':'Play animation';play.setAttribute('aria-label',on?'Pause animation':'Play animation')
 }
 function ruler(){
+ if(innerWidth<=760){
+  const count=innerWidth<350?5:7,first=Math.max(0,Math.min(pos-Math.floor(count/2),stories.length-count))
+  $id('ruler').innerHTML=stories.slice(first,first+count).map((s,j)=>{
+   const i=first+j,label=i===pos||((!j||j===count-1)&&Math.abs(i-pos)>=2)
+   return '<button data-do="go:'+i+'" aria-label="'+esc(s.date+' '+s.title)+'" class="'+(pos===i?'here':'')+'" style="width:'+100/count+'%;left:'+(j+.5)*100/count+'%"><span>'+(label?s.date:'')+'</span></button>'
+  }).join('')
+  return
+ }
  const m=innerWidth<680?8:innerWidth<1000?5:3
  $id('ruler').innerHTML=stories.map((s,i)=>'<button data-do="go:'+i+'" aria-label="'+s.date+' '+s.title+'" title="'+s.date+' · '+s.title+'" class="'+(pos===i?'here':'')+'" style="left:'+i/26*100+'%"><span>'+((i===pos||((i%m===0||i===26)&&Math.abs(i-pos)>=m*.75&&(i===26||26-i>=m*.75)))?s.date:'')+'</span></button>').join('')
 }
@@ -75,7 +85,7 @@ function go(i){
  $('#ending .over').textContent=s.title+' · '+s.date
  document.title=s.title+' — Epoch'
  if(!reduce)$('#theater').animate([{opacity:.05,filter:'blur(9px)'},{opacity:1,filter:'blur(0)'}],{duration:850})
- ruler();marks()
+ musicUI(s.id);ruler();marks()
 }
 function resize(){canvas.width=innerWidth;canvas.height=innerHeight;ruler()}
 window.onresize=resize
@@ -183,7 +193,7 @@ for(const s of stories){
  const [chapters,ref]=books[s.id]
  s.chapters=chapters;s.reference=ref
  s.time=Math.ceil(chapters.flat().join(' ').split(/\s+/).length/180)
- s.search=normalize([s.title,s.date,s.region,s.place,s.a,s.b,s.legend,...chapters.flat()].join(' '))
+ s.search=normalize([s.title,s.date,s.region,s.place,s.a,s.b,s.legend,...notes[s.id],...chapters.flat()].join(' '))
  s.slug=normalize(s.title).replaceAll(' ','-')
 }
 const progressKey=s=>'epoch:reader:'+s.id
@@ -221,12 +231,12 @@ function documentary(s,link=true){
  const v=savedPosition(s),resume=v>.02&&v<.985
  reader.hidden=false;document.body.classList.add('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=true
- reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+'Preview','')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+s.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+s.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
+ reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+'Preview','')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+s.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+s.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
  '<div class=readingGrid><div class=visual><img alt=""><img alt=""><canvas aria-hidden=true></canvas><button class=artCredit data-do=inspect></button></div>'+
- '<div class=copy><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+s.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+s.time+' min read &nbsp; / &nbsp; '+s.chapters.length+' chapters</small></div>'+
+ '<div class=copy><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+s.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+s.time+' min read &nbsp; / &nbsp; '+s.chapters.length+' chapters</small><div class=listenControls>'+btn('know','Did you know?')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
  s.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>Chapter '+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
  '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('discuss','Discuss this story','primary')+btn('chapter:0','Start over')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
- sections=$$('.part');activeSection=-1;lastPaint=-1
+ musicUI(s.id);sections=$$('.part');activeSection=-1;lastPaint=-1
  $$('.visual img').forEach((img,i)=>{img.src='/'+(id*2+i)+'.webp';img.alt=media[id*2+i][0].replaceAll('_',' ')})
  $('#jump').onchange=e=>jumpTo(+e.target.value)
  reader.scrollTop=resume?v*(reader.scrollHeight-reader.clientHeight):0
@@ -340,6 +350,9 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b)return
  const [a,id]=b.dataset.do.split(':'),s=byId(id)
  try{switch(a){
+ case 'music':await toggleMusic();break
+ case 'know':discovery(s||current());break
+ case 'allFacts':topics();break
  case 'home':go(stories.findIndex(s=>s.id==='1'));break
  case 'join':resumeAfterLogin=()=>chat(room);auth('login');break
  case 'finish':finishAuth();break
@@ -361,7 +374,7 @@ document.addEventListener('click',async e=>{
  case 'mark':saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.setItem('epoch:'+(me.user||''),JSON.stringify(saved));marks();if(!dialog.open)toast(saved.includes(id)?'Story saved':'Bookmark removed');break
  case 'saved':case 'search':library(a==='saved');break
  case 'rooms':await directory();break
- case 'discuss':await directory(current());break
+ case 'discuss':await directory(s||current());break
  case 'create':create();break
  case 'room':chat(rooms.find(r=>r.id===+id));break
  case 'login':case 'reset':case 'signup':auth(a);break
@@ -369,6 +382,36 @@ document.addEventListener('click',async e=>{
  case 'logout':await api('auth',{mode:'logout'});await account();dialog.close();break
  }}catch(err){error(err)}
 })
+
+const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
+function discovery(s){
+ const [title,kind,claim,evidence,question]=notes[s.id]
+ const links=[...(evidenceLinks[s.id]||[]),['Background','https://en.wikipedia.org/wiki/'+pages[s.id]]]
+ if(s.reference)links.push(['Further reading',s.reference])
+ const next=stories[(stories.indexOf(s)+1)%stories.length]
+ show('<article class=discovery><div class=over>Did you know? &nbsp; / &nbsp; '+esc(kind)+'</div><h2>'+esc(title)+'</h2>'+
+ '<figure><img src="/'+s.id*2+'.webp" alt="'+esc(media[s.id*2][0])+'"><figcaption>'+esc(s.title)+' · '+esc(s.date)+'</figcaption></figure>'+
+ '<p>'+esc(claim)+'</p><h3>What the evidence tells us</h3><p>'+esc(evidence)+'</p><div class=references>'+links.map(([name,url])=>'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+name+' ↗</a>').join('')+'</div>'+
+ '<blockquote>'+esc(question)+'</blockquote><div class=row>'+btn('discuss:'+s.id,'Discuss in rooms','primary')+btn('full:'+s.id,'Read full story')+'</div>'+
+ '<div class=row>'+btn('allFacts','All topics','')+btn('know:'+next.id,'Next topic →','')+'</div></article>')
+}
+function topics(){
+ show('<h2>Did you know?</h2><input type=search placeholder="Search topics" aria-label="Search topics"><div class=topics></div>')
+ const field=$('.topics').previousElementSibling
+ field.oninput=()=>{$('.topics').innerHTML=stories.filter(s=>normalize([s.title,...notes[s.id]].join(' ')).includes(normalize(field.value))).map(s=>btn('know:'+s.id,'<small>'+esc(s.date)+' · '+esc(s.title)+'</small>'+esc(notes[s.id][0]),'topic')).join('')||'<p>No matching topics</p>'}
+ field.oninput()
+}
+let touch
+const stage=$('#theater')
+stage.addEventListener('touchstart',e=>{
+ touch=e.touches.length===1&&!e.target.closest('button')?e.touches[0]:null
+},{passive:true})
+stage.addEventListener('touchend',e=>{
+ if(!touch)return
+ const end=e.changedTouches[0],dx=end.clientX-touch.clientX,dy=end.clientY-touch.clientY
+ touch=null
+ if(Math.abs(dx)>58&&Math.abs(dx)>Math.abs(dy)*2)go(pos+(dx<0?1:-1))
+},{passive:true})
 
 history.scrollRestoration='manual';resize();go(stories.findIndex(s=>s.id==='1'));account().catch(error);requestAnimationFrame(tick)
 

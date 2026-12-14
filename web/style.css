@@ -29,3 +29,56 @@ body.reading{overflow:hidden}
 @media(max-width:760px){#reader{--bar:57px}.readingGrid{display:block}.visual{height:29svh;z-index:2}.artCredit{left:12px;bottom:9px;font-size:11px;padding:7px}.copy{padding:0 7%}.front{padding:38px 0 26px}.part{padding:32px 0 22px}.readBar{gap:10px}.readBar button{font-size:12px;gap:1px}.readBar select{font-size:12px;padding:8px 3px;flex:1}.readBar button:first-child svg{display:none}.choices{gap:5px}.choices button{font-size:12px}.result{gap:13px;grid-template-columns:24% 1fr}.result h3{font-size:22px}.options button{font-size:13px}.result img{max-height:118px}.options{gap:12px}#longRead{bottom:148px;font-size:13px;padding:10px 16px}}
 @media(max-height:530px){#longRead{bottom:130px;padding:7px 12px}#reader{--bar:44px}.readBar select{padding:5px}.visual{height:24svh}}
 
+
+header nav{position:static;transform:none;gap:clamp(15px,2vw,36px)}
+header button, .readBar button{min-height:44px}
+header .tools{gap:15px}
+[data-do=music]{display:flex;align-items:center;gap:8px;justify-content:center}
+.soundBars{display:flex;align-items:center;height:20px;gap:2px}
+.soundBars b{width:2px;background:currentColor;height:6px}
+.soundBars b:nth-child(even){height:13px;animation-delay:-.3s!important}
+.soundBars b:nth-child(3){height:20px;animation-delay:-.6s!important}
+[data-do=music][aria-pressed=true]{color:var(--accent)}
+[aria-pressed=true] .soundBars b{animation:score .7s ease-in-out infinite alternate}
+@keyframes score{to{transform:scaleY(.32)}}
+.listenControls,.listenControls label,.references{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+.listenControls{margin-top:20px}.listenControls label{font:13px Arial;color:#dbc9b1;gap:9px}
+#volume{width:105px;margin:0;padding:0;accent-color:var(--accent);height:36px}
+.discovery .over{margin:0 40px 16px 0;color:var(--accent);line-height:1.6}
+.discovery figure{margin:0;position:relative}
+.discovery figure img{width:100%;display:block;height:clamp(130px,23vh,245px);object-fit:cover}
+.discovery figcaption{position:absolute;bottom:0;width:100%;padding:35px 14px 12px;background:linear-gradient(transparent,#090702e8);font:13px Arial}
+.discovery h3,.topic{font:normal 23px/1.2 var(--serif);margin:24px 0 0}
+.discovery p{line-height:1.65}.references{gap:8px 18px}
+.references a,.discovery .row:last-child button{color:#ffac8e;font:14px Arial;padding:10px 0}
+.discovery blockquote{font:italic 23px/1.35 var(--serif);padding-left:18px;border-left:2px solid var(--accent);margin:24px 0}
+.discovery .row{flex-wrap:wrap;gap:10px;margin-top:14px}
+.topic{display:block;width:100%;text-align:left;border-bottom:1px solid #fff2;padding:16px 0;margin:0}
+.topic small{display:block;font:12px Arial;color:#e4b694;margin-bottom:7px}
+@media(max-width:1100px){.soundLabel{display:none}[data-do=music]{min-width:34px}header button{font-size:11px;letter-spacing:.07em}}
+@media(max-width:760px){
+ header{height:56px}header nav{position:absolute;top:50px;left:0;width:100%;gap:0;justify-content:space-between}
+ header nav button{font-size:clamp(10px,2.8vw,12px);letter-spacing:.045em}
+ header .tools{gap:7px}header .tools>button{min-width:36px}
+ #title{top:max(105px,21svh);padding:0 3vw}
+ h1{font-size:min(calc(var(--size)*1.35),10svh,14vw);line-height:.97;text-wrap:balance;overflow-wrap:anywhere}
+ .side button{height:42px;width:42px}
+ #ruler button{font-size:10px}#ruler button:first-child span{left:10%}#ruler button:last-child span{right:10%}
+ .readBar{gap:6px;padding:0 2vw}.readBar button{font-size:11px}
+ .readBar select{min-width:50px}
+ .front h2{font-size:clamp(35px,10vw,52px);overflow-wrap:anywhere}
+ #panel{padding:22px 18px}dialog h2{font-size:32px}
+ dialog input,dialog textarea,dialog select{font-size:16px}
+ .discovery .row:not(:last-child) button{width:100%;justify-content:center}
+ .menu{display:none}
+}
+@media(max-width:380px){.readBar [data-do=sources]{display:none}.logo{font-size:24px}}
+@media(max-height:530px) and (orientation:landscape){
+ header{height:48px}header nav{position:static;width:auto;gap:12px}
+ header button,header nav button{font-size:10px;letter-spacing:0}
+ .logo{font-size:21px}.logo svg{width:18px}#account button{max-width:54px}
+ #title{top:17%}h1{font-size:min(var(--size),14svh);margin:6px auto}
+ #longRead{bottom:100px}footer{bottom:0;gap:5px}#ruler{height:38px}#ruler button span{top:26px}
+ #ending{top:18%}#ending h2{font-size:7svh;margin:9px auto}#caption p{font-size:5svh}
+}
+@media(prefers-reduced-motion:reduce){.soundBars b{animation:none!important}}

@@ -9,7 +9,7 @@ const derive=promisify(scrypt)
 const digest=value=>createHash('sha256').update(value).digest('hex')
 const random=()=>randomBytes(24).toString('hex')
 const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',webp:'image/webp'}
-const assets=new Map(readdirSync('web').map(file=>['/'+file,[types[file.split('.').pop()],readFileSync('web/'+file)]]))
+
 const schema=`
 CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,code TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,email TEXT REFERENCES users(email),expires BIGINT NOT NULL);
@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS messages(id SERIAL PRIMARY KEY,room INTEGER REFERENCE
 CREATE INDEX IF NOT EXISTS thread ON messages(room,id);
 `
 export function makeServer(pool) {
+ const assets=new Map(readdirSync('web').map(file=>['/'+file,[types[file.split('.').pop()],readFileSync('web/'+file)]]))
+ return createServer(createHandler(pool,assets))
+}
+export function createHandler(pool,assets=new Map()) {
  let ready
  const q=(sql,params=[])=>pool.query(sql,params)
  const db={prepare(sql){
@@ -29,7 +33,7 @@ export function makeServer(pool) {
     run(){return q(statement,this.args)}}
  }}
  const limits=new Map()
- return createServer(async(req,res)=>{
+ return async(req,res)=>{
   const json=(obj,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Referrer-Policy','same-origin')
@@ -38,7 +42,7 @@ export function makeServer(pool) {
    const origin='https://'+req.headers.host
    const url=new URL(req.url,origin),path=url.pathname
    if(url.origin!==origin)return json({error:'Invalid host'},400)
-   if(path==='/healthz')return json({ok:true})
+   if(path==='/healthz'||path==='/api/healthz')return json({ok:true})
    if(!path.startsWith('/api/')){
     const item=assets.get(path==='/'?'/index.html':path)
     if(!item)return json({error:'Not found'},404)
@@ -54,8 +58,13 @@ export function makeServer(pool) {
     if(limits.size>4000)for(const [k,v] of limits)if(v.until<Date.now())limits.delete(k)
     if(!limits.has(key)||limits.get(key).until<Date.now())limits.set(key,{count:0,until:Date.now()+60000})
     if(++limits.get(key).count>(path==='/api/auth'?12:40))return json({error:'Please wait a minute.'},429)
+    if(req.body!==undefined){
+     raw=Buffer.isBuffer(req.body)?req.body.toString():typeof req.body==='string'?req.body:JSON.stringify(req.body)
+     if(raw.length>8192)return json({error:'Request too large'},413)
+    }else{
     req.setEncoding('utf8')
     for await(const chunk of req){raw+=chunk;if(raw.length>8192)return json({error:'Request too large'},413)}
+    }
     try{JSON.parse(raw)}catch{return json({error:'Invalid JSON'},400)}
    }
    const token=digest(req.headers.cookie?.match(/(?:^|; )__Host-epoch=([a-f0-9]+)/)?.[1]||'')
@@ -103,9 +112,9 @@ export function makeServer(pool) {
    if(!res.headersSent)json({error:'The account and discussion service is temporarily unavailable.'},503)
    else res.end()
   }
- })
+ }
 }
-if(process.env.NODE_ENV!=='test'){
+if(!process.env.VERCEL&&process.env.NODE_ENV!=='test'){
  const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL,max:5,connectionTimeoutMillis:5000}):null
  pool?.on('error',err=>console.error('Database connection interrupted',err.code))
  makeServer(pool).listen(Number(process.env.PORT||10000),'0.0.0.0')
