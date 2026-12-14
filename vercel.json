@@ -1,7 +1,7 @@
 {
   "framework": null,
   "outputDirectory": "web",
-  "buildCommand": "node --check web/app.js && node --check web/music.js && node --check web/notes.js",
+  "buildCommand": "node score.mjs && node --check web/app.js && node --check web/music.js && node --check web/notes.js",
   "regions": [
     "sin1"
   ],

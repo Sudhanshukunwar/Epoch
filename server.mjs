@@ -8,7 +8,7 @@ import { api } from './api.js'
 const derive=promisify(scrypt)
 const digest=value=>createHash('sha256').update(value).digest('hex')
 const random=()=>randomBytes(24).toString('hex')
-const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',webp:'image/webp'}
+const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',wav:'audio/wav',webp:'image/webp'}
 
 const schema=`
 CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,code TEXT NOT NULL);
@@ -117,6 +117,7 @@ export function createHandler(pool,assets=new Map()) {
 if(!process.env.VERCEL&&process.env.NODE_ENV!=='test'){
  const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL,max:5,connectionTimeoutMillis:5000}):null
  pool?.on('error',err=>console.error('Database connection interrupted',err.code))
+ await import('./score.mjs')
  makeServer(pool).listen(Number(process.env.PORT||10000),'0.0.0.0')
 }
 
