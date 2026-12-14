@@ -82,3 +82,17 @@ header .tools{gap:15px}
  #ending{top:18%}#ending h2{font-size:7svh;margin:9px auto}#caption p{font-size:5svh}
 }
 @media(prefers-reduced-motion:reduce){.soundBars b{animation:none!important}}
+
+dialog .close{position:sticky;float:right;z-index:3;top:12px;right:auto;margin:12px 12px -56px 0;background:#171613eb;width:40px;height:40px}
+dialog .close:focus-visible{outline:2px solid var(--accent)}
+@media(max-width:760px){
+ .actions{gap:0}.actions button{height:44px;width:40px}
+ #cue{min-height:42px}
+ #ruler button{height:48px}
+ footer{padding-bottom:env(safe-area-inset-bottom)}
+ #longRead{bottom:calc(148px + env(safe-area-inset-bottom))}
+ .readBar [data-do=music],.readBar [data-do^="mark:"]{min-width:32px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #longRead{bottom:102px}.actions button{height:36px}
+}
