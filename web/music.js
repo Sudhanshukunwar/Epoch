@@ -1,85 +1,136 @@
-// An original 16-bar score. Schedule a few beats ahead on the Web Audio clock.
-let ctx,bus,verb,compressor,timer,next,step=0,active=false,level=.42,mode=0
+// Build the waveform once. Only a loop and a gain node run live.
+let audio, gain, source, rendering, pauseTimer, rate=1
+const read=(key,fallback)=>{try{return localStorage.getItem('epoch:'+key)??fallback}catch{return fallback}}
+function save(key,value){try{localStorage.setItem('epoch:'+key,value)}catch{}}
+let enabled=read('music','on')!=='off'
+let level=Math.min(1,Math.max(0,Number(read('volume','.42'))))
+if(!Number.isFinite(level))level=.42
 const chords=[[38,45,53,57],[34,41,50,53],[36,43,52,55],[33,40,49,52],[38,45,53,60],[41,48,53,57],[31,38,46,53],[33,40,49,57]]
 const motif=[62,65,69,72,69,65,64,62,57,62,65,69,67,64,61,57]
-function setup(){
- ctx=new AudioContext()
- bus=ctx.createGain();bus.gain.value=0
- compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-15
- bus.connect(compressor);compressor.connect(ctx.destination)
- verb=ctx.createConvolver()
- const impulse=ctx.createBuffer(2,ctx.sampleRate*2.8,ctx.sampleRate)
- for(let c=0;c<2;c++){
-  const data=impulse.getChannelData(c)
-  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length)**3
+
+async function score(){
+ const sampleRate=24000,beat=.42,length=128*beat,frames=Math.round(length*sampleRate)
+ const buffer=audio.createBuffer(2,frames,sampleRate)
+ const left=buffer.getChannelData(0),right=buffer.getChannelData(1)
+ const wave=new Float32Array(8192)
+ for(let j=0;j<wave.length;j++)wave[j]=Math.sin(2*Math.PI*j/wave.length)
+ function note(key,start,duration,volume,kind,pan=0){
+  const bow=kind==='bow',drum=kind==='drum',pluck=kind==='pluck'
+  const hz=440*2**((key-69+(bow?pan*.1:0))/12)
+  const speed=hz*8192/sampleRate,attack=bow?.34:kind==='wind'?.14:.02
+  const count=Math.round(duration*sampleRate),offset=Math.round(start*sampleRate)
+  let phase=0
+  for(let i=0;i<count;i++){
+   const t=i/count,idx=(offset+i)%frames
+   const env=t<attack?t/attack:(1-t)/(1-attack)
+   const amp=volume*env*env
+   const sample=amp*(wave[phase&8191]+(bow?.19:pluck?.28:0)*wave[(phase*2)&8191]+(bow?.09:0)*wave[(phase*3)&8191])
+   left[idx]+=sample*(1-pan)
+   right[idx]+=sample*(1+pan)
+   phase+=drum?(69+48*Math.max(0,1-t*4)**2)*8192/sampleRate:speed
+  }
  }
- verb.buffer=impulse
- const wet=ctx.createGain();wet.gain.value=.32;verb.connect(wet);wet.connect(bus)
- next=ctx.currentTime+.06
-}
-function note(key,start,duration,volume,kind,pan=0){
- const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),side=ctx.createStereoPanner()
- const hz=440*2**((key-69)/12)
- osc.type=kind==='bow'?'sawtooth':kind==='pluck'?'triangle':'sine'
- osc.frequency.value=hz
- if(kind==='drum'){
-  osc.frequency.setValueAtTime(115,start);osc.frequency.exponentialRampToValueAtTime(43,start+.19)
- }
- if(kind==='bow')osc.detune.value=pan*10
- filter.frequency.value=kind==='bow'?Math.min(780,hz*3.4):1700
- filter.Q.value=.4
- side.pan.value=pan
- const attack=kind==='bow'?duration*.36:kind==='wind'?.17:.012
- gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(volume,start+attack)
- if(kind==='bow'||kind==='wind')gain.gain.linearRampToValueAtTime(volume*.67,start+duration*.68)
- gain.gain.exponentialRampToValueAtTime(.0001,start+duration)
- osc.connect(filter);filter.connect(gain);gain.connect(side);side.connect(bus);side.connect(verb)
- osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();side.disconnect()}
- osc.start(start);osc.stop(start+duration+.04)
-}
-function schedule(){
- if(!active||document.hidden)return
- next=Math.max(next,ctx.currentTime+.025)
- const beat=[.42,.49,.38][mode]
- while(next<ctx.currentTime+.55){
+ for(let step=0;step<128;step++){
+  const next=step*beat
   const bar=Math.floor(step/8)%16,i=step%8,ch=chords[bar%8]
   if(!i){
    ch.forEach((n,j)=>note(n,next+j*.055,beat*11,.087-j*.012,'bow',j%2?.36:-.36))
-   note(ch[0]-12,next,beat*9,.095,'bass')
+   note(ch[0],next,beat*9,.095,'bass')
   }
-  if(i===0||i===6&&bar%2||i===3&&bar>7)note(30,next,.86,mode===1?.078:.21,'drum')
-  if(i%2===0||mode===2)note(ch[[0,1,2,3,2,1,3,1][i]]+12,next,1.55,.062,'pluck',Math.sin(step)*.53)
+  if(i===0||i===6&&bar%2||i===3&&bar>7)note(30,next,.86,.118,'drum')
+  if(i%2===0||bar%4===3)note(ch[[0,1,2,3,2,1,3,1][i]]+12,next,1.55,.062,'pluck',Math.sin(step)*.53)
   if(i===0||i===4)note(motif[(bar*2+i/4)%16]+(bar>7?0:-12),next,beat*4.4,.054,'wind',.14)
-  step++;next+=beat
+
  }
+ // Circular stereo reflections keep the ambience continuous across the loop.
+ let peak=.001
+ for(let c=0;c<2;c++){
+  const data=buffer.getChannelData(c),dry=data.slice()
+  const a=c?4601:3823,b=c?8779:9281
+  for(let i=0;i<frames;i++){
+   data[i]+=.21*dry[(frames+i-a)%frames]+.12*dry[(frames+i-b)%frames]+.07*dry[(frames+i-2*b)%frames]
+   peak=Math.max(peak,Math.abs(data[i]))
+  }
+ }
+ return {buffer,length,scale:.65/peak}
+}
+function tempo(id){
+ return ['2','16','21','23','24'].includes(String(id))?.91:['1','5','10','13','15'].includes(String(id))?1.06:1
+}
+function fade(){
+ if(gain)gain.gain.setTargetAtTime(enabled&&!document.hidden?level:0,audio.currentTime,.035)
+}
+function play(){
+ if(!enabled||document.hidden)return
+ clearTimeout(pauseTimer)
+ const Audio=window.AudioContext||window.webkitAudioContext
+ if(!Audio)return
+ if(!audio){
+  audio=new Audio({latencyHint:'playback'})
+  gain=audio.createGain()
+  gain.gain.value=0
+  gain.connect(audio.destination)
+  audio.onstatechange=paintButtons
+ }
+ // Call resume synchronously inside a gesture even when an autoplay request is pending.
+ if(audio.state!=='running')audio.resume().catch(paintButtons)
+ if(!rendering){
+  rendering=score().then(({buffer,length,scale})=>{
+   source=audio.createBufferSource()
+   source.buffer=buffer
+   source.loop=true
+   source.loopEnd=length
+   source.playbackRate.value=rate
+   const trim=audio.createGain()
+   trim.gain.value=scale
+   source.connect(trim).connect(gain)
+   source.start()
+   fade()
+   paintButtons()
+  }).catch(()=>{rendering=null;enabled=false;paintButtons()})
+ }
+ if(source)fade()
+}
+function pause(){
+ if(!audio)return
+ fade()
+ clearTimeout(pauseTimer)
+ pauseTimer=setTimeout(()=>{if(!enabled||document.hidden)audio.suspend().catch(()=>{})},250)
 }
 function paintButtons(){
+ const active=enabled&&audio?.state==='running'&&!!source&&!document.hidden
  document.querySelectorAll('[data-do=music]').forEach(el=>{
-  el.setAttribute('aria-pressed',String(active))
-  el.title=active?'Pause music':'Play music'
+  el.setAttribute('aria-pressed',String(enabled))
+  el.title=enabled?'Turn music off':'Turn music on'
   el.setAttribute('aria-label',el.title)
-  el.innerHTML='<span class="soundBars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span class="soundLabel">'+(active?'Music on':'Music')+'</span>'
+  el.classList.toggle('sounding',!!active)
+  el.innerHTML='<span class="soundBars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span class="soundLabel">'+(enabled?'Music on':'Music off')+'</span>'
  })
  const volume=document.querySelector('#volume')
- if(volume){volume.value=level*100;volume.oninput=()=>{level=volume.value/100;if(active)bus.gain.setTargetAtTime(level,ctx.currentTime,.06)}}
+ if(volume){volume.value=level*100;volume.oninput=()=>{
+  level=volume.value/100
+  save('volume',String(level))
+  if(level>0&&!enabled)toggleMusic()
+  else fade()
+ }}
 }
-function visibility(){
- if(!ctx)return
- if(active&&!document.hidden){ctx.resume();schedule()}else ctx.suspend()
+function unlock(event){
+ if(enabled&&audio?.state!=='running'&&!event.target.closest?.('[data-do=music]'))play()
 }
-document.addEventListener('visibilitychange',visibility)
+for(const type of ['pointerdown','touchend','click','keydown'])document.addEventListener(type,unlock,{capture:true,passive:true})
+document.addEventListener('visibilitychange',()=>document.hidden?pause():play())
+window.addEventListener('pageshow',play)
 export function musicUI(id){
- mode=['2','16','21','23','24'].includes(String(id))?1:['1','5','10','13','15'].includes(String(id))?2:0
+ rate=tempo(id)
+ if(source)source.playbackRate.setTargetAtTime(rate,audio.currentTime,.65)
  paintButtons()
 }
-export async function toggleMusic(){
- if(!ctx)setup()
- if(active){
-  active=false;clearInterval(timer);bus.gain.setTargetAtTime(0,ctx.currentTime,.055)
-  setTimeout(()=>{if(!active)ctx.suspend()},320)
- }else{
-  await ctx.resume();active=true;bus.gain.setTargetAtTime(level,ctx.currentTime,.24)
-  schedule();timer=setInterval(schedule,120)
- }
+export function toggleMusic(){
+ enabled=!enabled
+ save('music',enabled?'on':'off')
+ if(enabled&&level===0){level=.42;save('volume',String(level))}
+ if(enabled)play()
+ else pause()
  paintButtons()
 }
+play()

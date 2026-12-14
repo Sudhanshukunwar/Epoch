@@ -39,7 +39,7 @@ header .tools{gap:15px}
 .soundBars b:nth-child(even){height:13px;animation-delay:-.3s!important}
 .soundBars b:nth-child(3){height:20px;animation-delay:-.6s!important}
 [data-do=music][aria-pressed=true]{color:var(--accent)}
-[aria-pressed=true] .soundBars b{animation:score .7s ease-in-out infinite alternate}
+.sounding .soundBars b{animation:score .7s ease-in-out infinite alternate}
 @keyframes score{to{transform:scaleY(.32)}}
 .listenControls,.listenControls label,.references{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
 .listenControls{margin-top:20px}.listenControls label{font:13px Arial;color:#dbc9b1;gap:9px}

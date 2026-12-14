@@ -14,4 +14,4 @@ Story metadata lives in web/stories.js. Scene directions and animation code are 
 
 Run `node build.mjs` then `node test.mjs` to build the self-contained Worker and test against an in-memory database.
 
-Music is an original Web Audio score, off until enabled. The reader includes a volume slider. Swipe horizontally in the introduction to switch stories. Did you know? opens the current topic and links to a searchable list. Entries in web/notes.js use numeric story IDs.
+Music is an original Web Audio score, enabled by default. Browsers may wait for the first interaction. Music and volume preferences are saved on this device. The reader includes a volume slider. Swipe horizontally in the introduction to switch stories. Did you know? opens the current topic and links to a searchable list. Entries in web/notes.js use numeric story IDs.
