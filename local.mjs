@@ -7,6 +7,8 @@ import {api} from './api.js'
 const sql=new DatabaseSync(process.env.EPOCH_TEST==='1'?':memory:':'epoch.sqlite')
 sql.exec(readFileSync('drizzle/0000.sql','utf8'))
 sql.exec('CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY,name TEXT UNIQUE,salt TEXT,hash TEXT,code TEXT);CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,email TEXT,expires INTEGER)')
+sql.exec(`CREATE TABLE IF NOT EXISTS epoch_votes(topic INTEGER NOT NULL, voter TEXT NOT NULL, choice INTEGER NOT NULL, PRIMARY KEY(topic,voter));
+CREATE TABLE IF NOT EXISTS epoch_stamps(reader TEXT NOT NULL, story INTEGER NOT NULL, earned BIGINT NOT NULL, PRIMARY KEY(reader,story));`)
 const query=s=>sql.prepare(s)
 const db={prepare(s){const q=query(s);return {args:[],bind(...a){this.args=a;return this},all(){return {results:q.all(...this.args)}},first(){return q.get(...this.args)},run(){q.run(...this.args)}}}}
 const random=()=>randomBytes(20).toString('hex'),digest=x=>createHash('sha256').update(x).digest('hex')

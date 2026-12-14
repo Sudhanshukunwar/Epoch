@@ -155,3 +155,30 @@ dialog.wide #panel{padding:0 32px 25px}
  .mapTools{padding-top:2px}
  .mapHint{font-size:11px}
 }
+
+.archiveGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:18px;margin-top:18px}
+.archiveGrid button{display:grid;grid-template-columns:88px 1fr;gap:15px;background:#1b1b18;border:1px solid var(--line);text-align:left;font:24px/1.15 var(--serif);overflow:hidden;padding-right:12px}
+.archiveGrid button:hover{border-color:var(--accent)}
+.archiveGrid img,.roman{width:88px;height:116px;object-fit:contain;background:#0c0c0a;display:grid;place-items:center;font:italic 65px var(--serif);color:#b49873}
+.archiveGrid small{margin-top:8px}
+.essay{display:flex;align-items:flex-start;gap:4%;max-width:940px;margin:22px auto}
+.essay figure{margin:0;position:sticky;top:130px;width:42%;flex:none;text-align:center}
+.essay img{width:100%;max-height:56dvh;object-fit:contain}
+.essay article{max-width:630px;margin:auto}.essay h2{font-size:clamp(36px,5vw,62px);line-height:1;margin:15px 0 26px}
+.essay p{font:19px/1.62 Georgia,serif;color:#e7dfd3}
+.essay .row{margin:24px 0}.backShelf,.forwardShelf{min-height:44px;color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){.essay figure,.archiveGrid,.essay article{animation:pageIn .45s ease-out both}@keyframes pageIn{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:none}}}
+@media(max-width:760px){.essay{display:block;margin:10px 0}.essay figure{position:static;width:100%;margin-bottom:24px}.essay img{max-height:39dvh}.essay p{font-size:18px}.archiveGrid{gap:10px}.archiveGrid button{font-size:21px}}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.stats div{padding:20px;background:#1e1e19;color:#ccbdaa;font-size:14px}
+.stats strong{display:block;font:44px var(--serif);color:var(--paper)}
+.stamps,.quizAnswers,.poll{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.stamp{border:2px dashed #ce9166;border-radius:50%;width:123px;height:123px;color:#edb388;display:grid;place-items:center;text-align:center;transform:rotate(-6deg);font:18px var(--serif);padding:8px}
+.stamp small{display:block;font:11px Arial;margin-top:4px}
+.timelineRow,.poll button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:15px 0;min-height:48px;border-bottom:1px solid var(--line);text-align:left}
+.poll button{padding:14px;border:1px solid #ffffff38;background:linear-gradient(90deg,#754431 var(--share),#211f1b var(--share));font-size:15px}
+.poll button[aria-pressed=true]{border-color:var(--accent)}
+.poll p{margin:4px 0}.quizAnswers button{width:100%}.quizAnswers button:disabled{opacity:.5}
+.passport summary{cursor:pointer;padding:14px 0}
+@media(max-width:650px){.stats{grid-template-columns:1fr 1fr}.stats div{padding:12px}.stats strong{font-size:34px}}

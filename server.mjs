@@ -11,6 +11,8 @@ const random=()=>randomBytes(24).toString('hex')
 const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',wav:'audio/wav',webp:'image/webp'}
 
 const schema=`
+CREATE TABLE IF NOT EXISTS epoch_votes(topic INTEGER NOT NULL, voter TEXT NOT NULL, choice INTEGER NOT NULL, PRIMARY KEY(topic,voter));
+CREATE TABLE IF NOT EXISTS epoch_stamps(reader TEXT NOT NULL, story INTEGER NOT NULL, earned BIGINT NOT NULL, PRIMARY KEY(reader,story));
 CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,code TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,email TEXT REFERENCES users(email),expires BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS rooms(id SERIAL PRIMARY KEY,title TEXT,story TEXT,owner TEXT);

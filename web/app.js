@@ -1,3 +1,5 @@
+import {archive} from './archive.js'
+import {passport,quiz,poll} from './activities.js'
 import {atlas} from './atlas.js'
 import {notes} from './notes.js'
 import {musicUI} from './music.js'
@@ -308,7 +310,7 @@ function mountReader(s,link,i){
  '<div class=readingGrid><div class=visual><img alt=""><img alt=""><canvas aria-hidden=true></canvas><button class=artCredit data-do=inspect></button></div>'+
  '<div class=copy><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+s.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+s.time+' min read &nbsp; / &nbsp; '+s.chapters.length+' chapters</small><div class=listenControls>'+btn('know','Did you know?')+btn('explore:atlas','Explore')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
  s.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>Chapter '+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
- '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('discuss','Discuss this story','primary')+btn('chapter:0','Start over')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
+ '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('quiz:'+s.id,'Collect a stamp','primary')+btn('discuss','Discuss this story')+btn('chapter:0','Start over')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
  musicUI(s.id);sections=$$('.part');activeSection=-1;lastPaint=-1
  $$('.visual img').forEach((img,i)=>{img.src='/'+(id*2+i)+'.webp';img.alt=media[id*2+i][0].replaceAll('_',' ')})
  $('#jump').onchange=e=>jumpTo(+e.target.value)
@@ -425,6 +427,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b)return
  const [a,id]=b.dataset.do.split(':'),s=byId(id)
  try{switch(a){
+ case 'quiz':quiz(toolsForView(),s||current());break
  case 'explore':explore(id);break
  case 'music':break
  case 'know':discovery(s||current());break
@@ -460,14 +463,17 @@ document.addEventListener('click',async e=>{
 })
 
 const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
+function toolsForView(){return {panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
 function explore(view='atlas'){
- const tabs={atlas:'Globe',eras:'Meanwhile',sources:'Sources'}
+ const tabs={atlas:'Globe',eras:'Meanwhile',lives:'People',tales:'Folklore',mystery:'Mysteries',passport:'Passport',sources:'Sources'}
  if(view==='sources')return credits()
  show('<div class=exploreTabs>'+Object.entries(tabs).map(([id,title])=>'<button data-do="explore:'+id+'" aria-pressed="'+(view===id)+'">'+title+'</button>').join('')+'</div>')
  dialog.classList.add('wide')
  const tab=panel.querySelector('[aria-pressed=true]')
  if(tab)tab.scrollIntoView?.({block:'nearest',inline:'center'})
- const context={panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}
+ const context=toolsForView()
+ if(['lives','tales','mystery'].includes(view))archive(context,view)
+ if(view==='passport')passport(context)
  if(view==='atlas'||view==='eras')atlas(context,view==='eras')
 }
 function discovery(s){
@@ -478,8 +484,9 @@ function discovery(s){
  show('<article class=discovery><div class=over>Did you know? &nbsp; / &nbsp; '+esc(kind)+'</div><h2>'+esc(title)+'</h2>'+
  '<figure><img src="/'+s.id*2+'.webp" alt="'+esc(media[s.id*2][0])+'"><figcaption>'+esc(s.title)+' · '+esc(s.date)+'</figcaption></figure>'+
  '<p>'+esc(claim)+'</p><h3>What the evidence tells us</h3><p>'+esc(evidence)+'</p><div class=references>'+links.map(([name,url])=>'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+name+' ↗</a>').join('')+'</div>'+
- '<blockquote>'+esc(question)+'</blockquote><div class=row>'+btn('discuss:'+s.id,'Discuss in rooms','primary')+btn('full:'+s.id,'Read full story')+'</div>'+
+ '<blockquote>'+esc(question)+'</blockquote><div class=poll></div><div class=row>'+btn('discuss:'+s.id,'Discuss in rooms','primary')+btn('full:'+s.id,'Read full story')+'</div>'+
  '<div class=row>'+btn('allFacts','All topics','')+btn('know:'+next.id,'Next topic →','')+'</div></article>')
+ timer=setInterval(poll(toolsForView(),s,()=>{resumeAfterLogin=()=>discovery(s);auth('login')}),12000)
 }
 function topics(){
  show('<h2>Did you know?</h2><input type=search placeholder="Search topics" aria-label="Search topics"><div class=topics></div>')
