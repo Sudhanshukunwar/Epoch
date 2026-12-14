@@ -195,8 +195,8 @@ async function account(){
 function auth(mode){
  const title={login:'Log in',signup:'Sign up',reset:'Reset password'}[mode]
  if(!me.local)return show('<h2>'+title+'</h2><p>Use your ChatGPT account. To recover your password, choose the password reset option when signing in.</p><a target=_top class=primary href="/signin-with-chatgpt?return_to=/">Continue with ChatGPT</a>')
- show('<h2>'+title+'</h2><small>Local account · '+(mode==='reset'?'Use the key you saved at signup.':'Your details stay on this server.')+'</small><form>'+(mode==='signup'?'<input required name=name placeholder="Display name" maxlength=32>':'')+'<input required name=email type=email placeholder="Email">'+(mode==='reset'?'<input required name=code placeholder="Recovery key">':'')+'<input required name=password type=password minlength=8 placeholder="Password (8+ characters)"><button class=primary>'+title+'</button></form><div class=row>'+(mode==='login'?btn('reset','Forgot password?','')+btn('signup','Sign up',''):btn('login','Log in',''))+'</div>')
- submit(async data=>{const r=await api('auth',{mode,...data});await account();if(r.recovery)show('<h2>Save your recovery key</h2><p>This is the only way to reset your local password. Keep it private.</p><code>'+r.recovery+'</code><div class=row>'+btn('close','Done','primary')+'</div>');else dialog.close()})
+ show('<h2>'+title+'</h2><small>Epoch account · '+(mode==='reset'?'Use the key you saved at signup.':'Your details stay on this server.')+'</small><form>'+(mode==='signup'?'<input required name=name placeholder="Display name" maxlength=32>':'')+'<input required name=email type=email placeholder="Email">'+(mode==='reset'?'<input required name=code placeholder="Recovery key">':'')+'<input required name=password type=password minlength=8 placeholder="Password (8+ characters)"><button class=primary>'+title+'</button></form><div class=row>'+(mode==='login'?btn('reset','Forgot password?','')+btn('signup','Sign up',''):btn('login','Log in',''))+'</div>')
+ submit(async data=>{const r=await api('auth',{mode,...data});await account();if(r.recovery)show('<h2>Save your recovery key</h2><p>This is the only way to reset your password. Keep it private.</p><code>'+r.recovery+'</code><div class=row>'+btn('close','Done','primary')+'</div>');else dialog.close()})
 }
 function submit(fn){$('form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await fn(Object.fromEntries(new FormData(e.target)))}catch(err){error(err)}finally{b.disabled=false}}}
 function error(e){if(dialog.open)$('#error').textContent=e.message;else toast(e.message)}
@@ -250,4 +250,3 @@ document.addEventListener('click',async e=>{
 })
 
 history.scrollRestoration='manual';resize();go(stories.findIndex(s=>s.id==='1'));account().catch(error);requestAnimationFrame(tick)
-
