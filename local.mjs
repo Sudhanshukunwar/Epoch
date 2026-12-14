@@ -21,7 +21,7 @@ createServer(async(req,res)=>{
  if(!p.startsWith('/api/')){
  const file=p==='/'?'index.html':p.slice(1)
  if(!readdirSync('web').includes(file)){res.writeHead(404).end();return}
- res.setHeader('Content-Type',({'html':'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',wav:'audio/wav',webp:'image/webp'})[file.split('.').pop()])
+ res.setHeader('Content-Type',({'html':'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',wav:'audio/wav',webp:'image/webp'})[file.split('.').pop()])
  res.end(readFileSync('web/'+file));return}
  let data=''
  for await(const chunk of req){data+=chunk;if(data.length>8192)throw Error()}

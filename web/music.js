@@ -5,22 +5,36 @@ let level=Math.min(1,Math.max(0,Number(read('volume','.42'))))
 if(!Number.isFinite(level))level=.42
 if(!level)enabled=false
 
+let track=read('mix','epoch-v1')
+const allowed=['epoch-v1','river','steppe','harbor','rain','sea','wind']
+if(!allowed.includes(track))track=allowed[0]
+export function changeTrack(id){
+ if(!allowed.includes(id)||!player)return
+ track=id;save('mix',track)
+ generation++;pending=false;clearInterval(ramp)
+ player.pause();player.src='/'+track+'.wav'
+ enabled=true;save('music','on')
+ if(!level){level=.42;save('volume',level)}
+ play()
+}
+export function currentTrack(){return track}
 const player=typeof Audio==='function'?new Audio():null
 let pending=false, blocked=false, generation=0, ramp
 if(player){
  player.loop=true
  player.preload='auto'
+ if(window.navigator?.onLine===false)blocked=true
  player.volume=level
  player.addEventListener('playing',()=>{blocked=false;paintButtons()})
  player.addEventListener('pause',paintButtons)
  player.addEventListener('error',()=>{pending=false;blocked=true;paintButtons()})
 }
 function play(){
- if(!enabled||!player||document.hidden||pending)return
+ if(!enabled||!player||document.hidden||pending||window.navigator?.onLine===false)return
  clearInterval(ramp)
  player.volume=level
  if(!player.paused)return
- if(!player.src||player.error)player.src='/epoch-v1.wav'
+ if(!player.src||player.error)player.src='/'+track+'.wav'
  const token=++generation
  pending=true
  player.play().catch(()=>{

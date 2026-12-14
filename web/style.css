@@ -204,3 +204,29 @@ dialog.wide #panel{padding:0 32px 25px}
 .branch section:last-child{animation:pageIn .35s ease-out}.branch section small{color:var(--accent)}
 @media(max-width:760px){.museum{display:block}.stage{height:34svh}.coin{width:min(70%,29svh)}.pyramid{width:min(45%,19vh)}.objectInfo h2{font-size:33px}.objectControls{padding:8px 0}.objectInfo p{margin:9px 0}.decide button{width:100%}}
 
+
+.reduced *, .reduced *:before, .reduced *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.preferencesGrid{display:grid;grid-template-columns:1fr 1fr;gap:6%}
+.preferencesGrid label{display:block;margin:15px 0;font-size:15px;color:var(--paper)}
+.preferencesGrid select{margin:8px 0 0}
+.preferencesGrid button{margin:10px 0}
+.preferencesGrid>div{min-width:0}
+.copy:lang(hi) h2,.copy:lang(hi) h3,.copy:lang(hi) p{font-family:system-ui,sans-serif;letter-spacing:normal;line-height:1.5}
+.copy:lang(hi) .part{min-height:46svh}
+.copy:lang(hi) .part p:first-of-type:first-letter{color:inherit}
+#reader .listenControls{gap:10px}
+#reader .listenControls button{padding:10px 14px;min-height:44px}
+@media(max-width:900px){.preferencesGrid{display:block}.exploreTabs{gap:0 14px}.exploreTabs button{font-size:12px;min-height:36px}.wide .essay figure{top:148px}}
+@media(max-height:550px){.exploreTabs{position:relative}.wide .essay figure{top:5px}}
+
+.openingStamp{display:none}.booting .openingStamp{position:fixed;inset:0;display:grid;place-items:center;font:clamp(50px,10vw,120px) var(--serif);letter-spacing:.1em;background:radial-gradient(ellipse,#38281d,#0b0b09 70%);z-index:18;color:#f9e5c4;pointer-events:auto}
+.visual.fresh img{transition:none}
+.afterword{border-top:1px solid var(--line);margin-bottom:36px;padding-top:40px}
+.afterword p,.afterword blockquote{font:20px/1.6 Georgia,serif}.afterword p{margin:20px 0}
+.afterword blockquote{font-style:italic;margin:24px 0;padding-left:16px;border-left:2px solid var(--accent);color:#f4d4bf}
+.travelNotice{flex-wrap:wrap;justify-content:center}
+@media(max-width:760px){.travelNotice{bottom:18%;width:90%;text-align:center}.afterword p,.afterword blockquote{font-size:18px}}
+
+.essay img,.archiveGrid img,.result img{background-color:#100f0d}
+@media(max-width:360px){.exploreTabs{gap:0 11px}.exploreTabs button{font-size:11px}.readBar{padding:0 5px}.readBar #jump{min-width:48px}.listenControls{gap:6px}}
+@media(prefers-reduced-motion:reduce){.openingStamp{transition:none}}

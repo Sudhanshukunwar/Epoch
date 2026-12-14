@@ -8,7 +8,7 @@ import { api } from './api.js'
 const derive=promisify(scrypt)
 const digest=value=>createHash('sha256').update(value).digest('hex')
 const random=()=>randomBytes(24).toString('hex')
-const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',wav:'audio/wav',webp:'image/webp'}
+const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',wav:'audio/wav',webp:'image/webp'}
 
 const schema=`
 CREATE TABLE IF NOT EXISTS epoch_votes(topic INTEGER NOT NULL, voter TEXT NOT NULL, choice INTEGER NOT NULL, PRIMARY KEY(topic,voter));
