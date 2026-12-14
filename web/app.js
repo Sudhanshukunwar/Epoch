@@ -259,14 +259,15 @@ function renderReading(){
  const image=[0,1,1,0,1,0][i%6],diagram=i===2
  if(i!==activeSection){
   activeSection=i;$('#jump').selectedIndex=i;art.dataset.image=image
+  art.style.setProperty('--art','url("/'+(+s.id*2+image)+'.webp")')
   const [file,artist]=media[+s.id*2+image]
   $('.artCredit').textContent='⊕  '+artist.split(' (')[0]+' · View artwork'
   art.classList.toggle('diagram',diagram)
   images.forEach((im,n)=>{im.style.opacity=n===image?1:0})
  }
  const img=images[image],amount=reduce?0:fraction
- img.style.transform='scale('+(reduce?1:1.05+amount*.19)+') translate('+((amount-.5)*(i%2?7:-7))+'%,'+((amount-.5)*-5)+'%)'
- img.style.objectPosition=['50% 45%','50% 30%','50% 52%','65% 48%','50% 72%','50% 50%'][i%6]
+ // Keep all four edges inside the frame, even at the end of the scroll.
+ img.style.transform='scale('+(reduce?1:.965+amount*.035)+')'
  if(diagram){
   const ctx=canvas.getContext('2d'),w=canvas.width=art.clientWidth,hh=canvas.height=art.clientHeight
   ctx.save();ctx.translate(w*(mobile?0:-.19),hh*(mobile?.13:0))
