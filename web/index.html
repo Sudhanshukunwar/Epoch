@@ -11,7 +11,7 @@
 <canvas></canvas>
 <div id=focus></div>
 <section id=caption><div class=over></div><p></p></section>
-<section id=ending><div class=over></div><h2></h2><div class=row><button data-do=discuss>Discuss this event</button><button data-do=next>Next story</button></div></section>
+<section id=ending><div class=over></div><h2></h2><div class=row><button data-do=full>Read full story</button><button data-do=discuss>Discuss this event</button><button data-do=next>Next story</button></div></section>
 </div>
 </main>
 <header><button class=logo data-do=home><svg viewBox="0 0 32 36" fill=none stroke=currentColor stroke-width=1.6><path d="M1 2h30M1 34h30M5 2C5 19 27 17 27 34M27 2C27 19 5 17 5 34M8 9h16M8 28h16"/></svg>Epoch</button>
@@ -19,6 +19,7 @@
 <div class=tools><button data-do=saved aria-label="Saved stories"><i>save</i></button><span id=account></span></div></header>
 <div class=side><button data-do=prev aria-label="Previous event"><i>left</i></button><button data-do=next aria-label="Next event"><i>right</i></button></div>
 <footer><div class=strip><div class=position><b></b><span></span>27</div><button id=cue data-do=scroll>Scroll to enter <i>down</i></button><div class=actions><button data-do=play aria-label="Play animation"></button><button id=pin aria-label="Save story"><i>save</i></button></div></div><div id=ruler aria-label="Event timeline"></div></footer>
-<div id=meter></div>
+<button id=longRead data-do=full><i>book</i> Read full story</button><div id=meter></div>
 <dialog><button class=close data-do=close aria-label="Close"><i>x</i></button><div id=panel></div></dialog><div role=status id=toast></div>
 </body></html>
+

@@ -81,11 +81,11 @@ function resize(){canvas.width=innerWidth;canvas.height=innerHeight;ruler()}
 window.onresize=resize
 window.onpointermove=e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
 for(const event of ['wheel','touchstart'])window.addEventListener(event,()=>toggle(false),{passive:true})
-window.onkeydown=e=>{if(dialog.open)return;if(e.key==='ArrowRight')go(pos+1);if(e.key==='ArrowLeft')go(pos-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
+window.onkeydown=e=>{if(dialog.open)return;if(!reader.hidden){if(e.key==='Escape')exitReader();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')go(pos+1);if(e.key==='ArrowLeft')go(pos-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
 function tick(t){
  requestAnimationFrame(tick)
  const dt=Math.min(70,t-previous);previous=t
- if(dialog.open||document.hidden)return
+ if(dialog.open||document.hidden)return; if(!reader.hidden){renderReading();return}
  if(playing){p=Math.min(1,p+dt/29000);scrollTo(0,p*max());if(p>=1)toggle(false)}
  else p+=(scrollY/Math.max(1,max())-p)*(reduce?1:1-Math.exp(-dt/105))
  const s=current(),[point,shape,beat,subtitle,second]=direction[s.id],w=innerWidth,h=innerHeight,m=w<680
@@ -107,12 +107,12 @@ function tick(t){
  artifact.style.opacity=turn*(1-out)
  artifact.style.transform='translateZ('+move*((turn-1)*650+(p-.6)*185)+'px) rotateY('+move*((1-turn)*42-6+dx*7+out*30)+'deg) rotateZ('+move*(p-.72)*8+'deg)'
  end.style.opacity=out;end.style.pointerEvents=out>.7?'auto':'none';end.inert=out<.7
- const mode=p<.1?'Scroll to enter':p>.91?'Replay':'Continue'
+ $('#longRead').hidden=p>.1;const mode=p<.1?'Scroll to enter':p>.91?'Replay':'Continue'
  if(mode!==lastMode){cue.innerHTML=mode+icon('down');lastMode=mode}
  $id('meter').style.width=p*100+'%'
  draw(shape,reduce?0:t/1000,w,h,clamp((p-.16)/.29),ease((p-.16)/.12)*(1-ease((p-.52)/.12)),s.id)
 }
-function draw(shape,t,w,h,u,alpha,id){
+function draw(shape,t,w,h,u,alpha,id,g=canvas.getContext("2d")){
  g.clearRect(0,0,w,h)
  const mobile=w<680
  g.save()
@@ -174,14 +174,106 @@ function credits(){
  }).join('')
  show('<h2>'+s.title+'</h2><small>'+s.date+' · '+s.place+'</small><div class=list>'+entries+'</div><p>Images are resized and cropped for the screen. Paintings may depict events centuries later. Animated diagrams are interpretive and are not to scale.</p><div class=row><a class=outline target=_blank rel=noopener href="https://en.wikipedia.org/wiki/'+pages[id]+'">Historical context</a>'+(sources[id]?'<a class=outline target=_blank rel=noopener href="'+sources[id]+'">Further reading</a>':'')+'</div>')
 }
-function library(only){
- show('<h2>'+(only?'Saved stories':'Story index')+'</h2>'+(only?'<small>On this device</small>':'<input aria-label="Search" placeholder="Find a place, year or person"><div class=row><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div>')+'<div class=list></div>')
- function results(){
- const q=$('#panel input')?.value.toLowerCase()||'',region=$('#region'),era=$('#era')
- $('.list').innerHTML=stories.filter((s,i)=>only?saved.includes(s.id):(!region.selectedIndex||s.region===region.value||region.value==='Asia'&&s.region==='India'||s.legend===region.value)&&(!era.selectedIndex||era.selectedIndex===(i<9?1:i<18?2:i<19?3:4))&&[s.date,s.title,s.region,s.place,s.a,s.b,s.legend].join(' ').toLowerCase().includes(q)).map(s=>btn('open:'+s.id,'<img loading=lazy src="/'+(+s.id*2)+'.webp" alt=""><span>'+s.title+'<br><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small></span>','')).join('')||'<p>'+(only?'Use the bookmark in the bottom corner to save a story.':'No stories found.')+'</p>'
- }
- results();if(!only)$$('#panel input,#panel select').forEach(el=>el.oninput=results)
+import {books} from './documentaries.js'
+const reader=document.createElement('article')
+reader.id='reader';reader.hidden=true;reader.tabIndex=-1
+document.body.insertBefore(reader,dialog)
+const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+for(const s of stories){
+ const [chapters,ref]=books[s.id]
+ s.chapters=chapters;s.reference=ref
+ s.time=Math.ceil(chapters.flat().join(' ').split(/\s+/).length/180)
+ s.search=normalize([s.title,s.date,s.region,s.place,s.a,s.b,s.legend,...chapters.flat()].join(' '))
+ s.slug=normalize(s.title).replaceAll(' ','-')
 }
+const progressKey=s=>'epoch:reader:'+s.id
+function savedPosition(s){try{return Math.min(1,Math.max(0,Number(localStorage.getItem(progressKey(s)))||0))}catch{return 0}}
+function savePosition(){if(!reader.hidden)try{localStorage.setItem(progressKey(current()),String(reader.scrollTop/Math.max(1,reader.scrollHeight-reader.clientHeight)))}catch{}}
+let activeSection=-1,sections=[],lastPaint=-1
+function library(only){
+ show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search all 27 documentaries by title, person, place or any word in the story.')+'</small><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
+ function results(){
+ const q=normalize($('#findStory').value),region=$('#region'),era=$('#era')
+ const matches=stories.filter((s,i)=>(!only||saved.includes(s.id))&&(!region.selectedIndex||s.region===region.value||region.value==='Asia'&&s.region==='India'||s.legend===region.value)&&(!era.selectedIndex||era.selectedIndex===(i<9?1:i<18?2:i<19?3:4))&&q.split(' ').every(word=>s.search.includes(word)))
+ $('#matches').textContent=matches.length+' '+(matches.length===1?'story':'stories')
+ $('.stories').innerHTML=matches.map(s=>{
+ const v=savedPosition(s),mid=v>.02&&v<.985
+ const match=q&&s.chapters.find(c=>normalize(c.join(' ')).includes(q))
+ return '<div class=result><img loading=lazy src="/'+(+s.id*2)+'.webp" alt=""><div><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small><h3>'+s.title+'</h3><small>'+(match?'In “'+esc(match[0])+'” · ':'')+s.time+' min read · '+s.chapters.length+' chapters</small><div class=options>'+btn('full:'+s.id,mid?'Resume · '+Math.round(v*100)+'%':'Read full story','readLink')+btn('open:'+s.id,'Preview','')+'</div></div></div>'
+ }).join('')||'<p>'+(only&&!saved.length?'Save a story with its bookmark to find it here.':'No matches. Try another keyword or clear a filter.')+'</p>'
+ }
+ results();$$('#panel input,#panel select').forEach(el=>el.oninput=results)
+}
+function exitReader(clear=true){
+ if(reader.hidden)return
+ savePosition();reader.hidden=true;document.body.classList.remove('reading')
+ for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=false
+ reader.replaceChildren()
+ if(clear)history.replaceState(null,'',location.pathname+location.search)
+ scrollTo(0,0);p=0;start=performance.now()
+ $('#longRead').focus({preventScroll:true})
+}
+function documentary(s,link=true){
+ savePosition();dialog.close()
+ go(stories.indexOf(s));const id=+s.id
+ if(link&&location.hash!=='#story/'+s.slug)history.pushState(null,'','#story/'+s.slug)
+ const next=stories[(pos+1)%stories.length]
+ const v=savedPosition(s),resume=v>.02&&v<.985
+ reader.hidden=false;document.body.classList.add('reading')
+ for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=true
+ reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+'Preview','')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+s.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+s.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
+ '<div class=readingGrid><div class=visual><img alt=""><img alt=""><canvas aria-hidden=true></canvas><button class=artCredit data-do=inspect></button></div>'+
+ '<div class=copy><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+s.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+s.time+' min read &nbsp; / &nbsp; '+s.chapters.length+' chapters</small></div>'+
+ s.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>Chapter '+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
+ '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('discuss','Discuss this story','primary')+btn('chapter:0','Start over')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
+ sections=$$('.part');activeSection=-1;lastPaint=-1
+ $$('.visual img').forEach((img,i)=>{img.src='/'+(id*2+i)+'.webp';img.alt=media[id*2+i][0].replaceAll('_',' ')})
+ $('#jump').onchange=e=>jumpTo(+e.target.value)
+ reader.scrollTop=resume?v*(reader.scrollHeight-reader.clientHeight):0
+ marks();reader.focus({preventScroll:true});renderReading()
+}
+function jumpTo(i){reader.scrollTo({top:i?sections[i].getBoundingClientRect().top+reader.scrollTop-(innerWidth<=760?innerHeight*.36:100):0,behavior:reduce?'instant':'smooth'})}
+function inspect(){
+ const n=current().id*2+Number($('.visual').dataset.image)
+ const [file,artist,license]=media[n]
+ show('<img style="width:100%;max-height:58svh;object-fit:contain" src="/'+n+'.webp" alt="'+esc(file)+'"><p>'+esc(file.replaceAll('_',' '))+'</p><small>'+esc(artist)+' · '+esc(license)+'</small><div class=row><a class=outline target=_blank rel=noopener href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file)+'">Open original ↗</a></div>')
+}
+function renderReading(){
+ if(reader.hidden||lastPaint===reader.scrollTop&&reader.clientWidth===reader._w&&reader.clientHeight===reader._h)return
+ lastPaint=reader.scrollTop;reader._w=reader.clientWidth;reader._h=reader.clientHeight
+ const mobile=innerWidth<=760,h=reader.clientHeight
+ let i=0
+ sections.forEach((el,k)=>{if(el.getBoundingClientRect().top<h*(mobile?.60:.41))i=k})
+ const el=sections[i],fraction=clamp((h*(mobile?.60:.41)-el.getBoundingClientRect().top)/el.offsetHeight)
+ const s=current(),art=$('.visual'),images=$$('.visual img'),canvas=$('.visual canvas')
+ const image=[0,1,1,0,1,0][i%6],diagram=i===2
+ if(i!==activeSection){
+  activeSection=i;$('#jump').selectedIndex=i;art.dataset.image=image
+  const [file,artist]=media[+s.id*2+image]
+  $('.artCredit').textContent='⊕  '+artist.split(' (')[0]+' · View artwork'
+  art.classList.toggle('diagram',diagram)
+  images.forEach((im,n)=>{im.style.opacity=n===image?1:0})
+ }
+ const img=images[image],amount=reduce?0:fraction
+ img.style.transform='scale('+(reduce?1:1.05+amount*.19)+') translate('+((amount-.5)*(i%2?7:-7))+'%,'+((amount-.5)*-5)+'%)'
+ img.style.objectPosition=['50% 45%','50% 30%','50% 52%','65% 48%','50% 72%','50% 50%'][i%6]
+ if(diagram){
+  const ctx=canvas.getContext('2d'),w=canvas.width=art.clientWidth,hh=canvas.height=art.clientHeight
+  ctx.save();ctx.translate(w*(mobile?0:-.19),hh*(mobile?.13:0))
+  draw(direction[s.id][1],amount*12,w,hh,reduce?1:amount,1,s.id,ctx)
+  ctx.restore()
+ }
+ $('#readMeter').style.width=100*reader.scrollTop/Math.max(1,reader.scrollHeight-h)+'%'
+}
+let saveTimer
+reader.addEventListener('scroll',()=>{clearTimeout(saveTimer);saveTimer=setTimeout(savePosition,300)},{passive:true})
+window.addEventListener('pagehide',savePosition)
+function route(){
+ const s=stories.find(s=>location.hash==='#story/'+s.slug)
+ if(s)documentary(s,false)
+ else exitReader(false)
+}
+window.addEventListener('popstate',route)
 
 async function api(path,data){
  const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
@@ -253,14 +345,18 @@ document.addEventListener('click',async e=>{
  case 'finish':finishAuth();break
  case 'copykey':await navigator.clipboard.writeText(panel.querySelector('code').textContent);b.textContent='Copied';break
  case 'close':dialog.close();break
- case 'open':dialog.close();go(stories.indexOf(s));break
+ case 'full':documentary(s||current());break
+ case 'return':exitReader();break
+ case 'inspect':inspect();break
+ case 'chapter':jumpTo(+id);break
+ case 'open':exitReader();dialog.close();go(stories.indexOf(s));break
  case 'go':go(+id);break
  case 'next':go(pos+1);break
  case 'prev':go(pos-1);break
  case 'play':if(p>.98){p=0;scrollTo(0,0)}toggle(!playing);break
  case 'scroll':toggle(false);scrollTo({top:max()*(p<.22?.29:p<.53?.66:p<.91?1:0),behavior:reduce?'instant':'smooth'});break
  case 'sources':credits();break
- case 'random':dialog.close();go(pos+1+Math.floor(Math.random()*26));break
+ case 'random':documentary(stories[(pos+1+Math.floor(Math.random()*26))%stories.length]);break
 
  case 'mark':saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.setItem('epoch:'+(me.user||''),JSON.stringify(saved));marks();if(!dialog.open)toast(saved.includes(id)?'Story saved':'Bookmark removed');break
  case 'saved':case 'search':library(a==='saved');break
@@ -275,3 +371,6 @@ document.addEventListener('click',async e=>{
 })
 
 history.scrollRestoration='manual';resize();go(stories.findIndex(s=>s.id==='1'));account().catch(error);requestAnimationFrame(tick)
+
+route()
+
