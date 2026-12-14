@@ -11,7 +11,7 @@ const current=()=>filtered[pos], byId=id=>stories.find(s=>s.id===id)
 function toast(t){clearTimeout(notice);$('#toast').textContent=t;notice=setTimeout(()=>$('#toast').textContent='',2100)}
 function stop(){clearInterval(timer);version++}
 function show(html){toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
-dialog.onclose=stop
+dialog.onclose=()=>{stop();resumeAfterLogin=null}
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 function marks(){$$('[data-do^="mark:"]').forEach(b=>{let on=saved.includes(b.dataset.do.split(':')[1]);b.classList.toggle('marked',on);b.setAttribute('aria-label',on?'Remove bookmark':'Bookmark story');b.setAttribute('aria-pressed',on)})}
 import {media} from './media.js'
@@ -192,11 +192,33 @@ async function account(){
  $('#account').innerHTML=me.user?btn('profile',esc(me.user),''):btn('login','Log in','')+btn('signup','Sign up','primary')
  saved=JSON.parse(localStorage.getItem('epoch:'+(me.user||''))||'[]');marks()
 }
+let resumeAfterLogin=null
+function finishAuth(){
+ const resume=resumeAfterLogin
+ resumeAfterLogin=null
+ if(resume)resume()
+ else dialog.close()
+}
 function auth(mode){
- const title={login:'Log in',signup:'Sign up',reset:'Reset password'}[mode]
- if(!me.local)return show('<h2>'+title+'</h2><p>Use your ChatGPT account. To recover your password, choose the password reset option when signing in.</p><a target=_top class=primary href="/signin-with-chatgpt?return_to=/">Continue with ChatGPT</a>')
- show('<h2>'+title+'</h2><small>Epoch account · '+(mode==='reset'?'Use the key you saved at signup.':'Your details stay on this server.')+'</small><form>'+(mode==='signup'?'<input required name=name placeholder="Display name" maxlength=32>':'')+'<input required name=email type=email placeholder="Email">'+(mode==='reset'?'<input required name=code placeholder="Recovery key">':'')+'<input required name=password type=password minlength=8 placeholder="Password (8+ characters)"><button class=primary>'+title+'</button></form><div class=row>'+(mode==='login'?btn('reset','Forgot password?','')+btn('signup','Sign up',''):btn('login','Log in',''))+'</div>')
- submit(async data=>{const r=await api('auth',{mode,...data});await account();if(r.recovery)show('<h2>Save your recovery key</h2><p>This is the only way to reset your password. Keep it private.</p><code>'+r.recovery+'</code><div class=row>'+btn('close','Done','primary')+'</div>');else dialog.close()})
+ const signup=mode==='signup',reset=mode==='reset'
+ const title=signup?'Sign up':reset?'Reset password':'Log in'
+ const email=panel.querySelector('input[name=email]')?.value||''
+ const note=reset?'Enter the recovery key you saved when you signed up or last reset your password. No email will be sent.':signup?'Choose a public display name. Save the recovery key you receive next to reset your password later.':'Sign in to create rooms and join discussions.'
+ show('<h2>'+title+'</h2><small>'+note+'</small><form>'+
+ (signup?'<label>Display name<input required name=name maxlength=32 autocomplete=nickname></label>':'')+
+ '<label>Email<input required name=email type=email autocomplete=username maxlength=254 value="'+esc(email)+'"></label>'+
+ (reset?'<label>Recovery key<input required name=code autocomplete=off autocapitalize=none spellcheck=false></label>':'')+
+ '<label>'+(reset?'New password':'Password')+'<input required name=password type=password minlength=8 maxlength=256 placeholder="At least 8 characters" autocomplete="'+(signup||reset?'new-password':'current-password')+'"></label>'+
+ '<button class=primary>'+title+'</button></form><div class=row>'+
+ (mode==='login'?btn('reset','Forgot password?','')+btn('signup','Sign up',''):btn('login','Log in',''))+'</div>')
+ submit(async data=>{
+  const result=await api('auth',{mode,...data})
+  if(result.recovery){
+   show('<h2>Save your recovery key</h2><p>'+(reset?'Your password has changed. Your previous key no longer works. ':'')+'Keep this key private. It is shown only once and is required to reset your password.</p><code style="user-select:all;display:block;padding:15px;background:#080808">'+esc(result.recovery)+'</code><div class=row>'+btn('copykey','Copy key')+btn('finish','I saved my key','primary')+'</div>')
+  }
+  await account()
+  if(!result.recovery)finishAuth()
+ })
 }
 function submit(fn){$('form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await fn(Object.fromEntries(new FormData(e.target)))}catch(err){error(err)}finally{b.disabled=false}}}
 function error(e){if(dialog.open)$('#error').textContent=e.message;else toast(e.message)}
@@ -205,18 +227,18 @@ async function directory(s){
  story=s
  show('<h2>Discussion rooms</h2>'+(s?'<p>'+s.title+'</p>':'')+btn('create','+ Create room','primary')+'<div class=list>Loading…</div>')
  const v=version
- rooms=await api('rooms');if(v!==version)return
+ try{rooms=await api('rooms')}catch(err){if(v===version){$('.list').textContent='';error(err)}return}if(v!==version)return
  $('.list').innerHTML=rooms.filter(r=>!s||r.story===s.title).map(r=>btn('room:'+r.id,'<span>'+esc(r.title)+'<br><small>'+esc(r.story)+' · '+r.total+' messages</small></span>','')).join('')||'<p>No rooms yet. Start the first conversation.</p>'
 }
 function create(){
- if(!me.user)return auth('login')
+ if(!me.user){resumeAfterLogin=create;return auth('login')}
  const title=story?.title||current()?.title||'World history'
  show('<h2>Create room</h2><p>'+title+' · Visible to all site visitors</p><form><input name=title required maxlength=80 placeholder="What would you like to discuss?"><button class=primary>Create room</button></form>')
  submit(async data=>chat(await api('rooms',{...data,story:title})))
 }
 function chat(r){
  room=r
- show('<small>'+esc(r.story)+' · Hosted by '+esc(r.owner)+'</small><h2>'+esc(r.title)+'</h2><div id=log></div>'+(me.user?'<form><textarea required name=body maxlength=1000 placeholder="Write a message"></textarea><button class=primary>Send</button></form>':btn('login','Log in to join'))+'<div class=row>'+btn('rooms','All rooms')+'</div>')
+ show('<small>'+esc(r.story)+' · Hosted by '+esc(r.owner)+'</small><h2>'+esc(r.title)+'</h2><div id=log></div>'+(me.user?'<form><textarea required name=body maxlength=1000 placeholder="Write a message"></textarea><button class=primary>Send</button></form>':btn('join','Log in to join'))+'<div class=row>'+btn('rooms','All rooms')+'</div>')
  const v=version;let last=-1
  async function poll(){const msgs=await api('chat?id='+r.id);if(v!==version||last>=(msgs.at(-1)?.id||0))return;last=msgs.at(-1)?.id||0;const log=$('#log');log.innerHTML=msgs.map(m=>'<p><small>'+esc(m.author)+' · '+new Date(m.created).toLocaleString()+'</small><br>'+esc(m.body)+'</p>').join('')||'<p>Start the conversation.</p>';log.scrollTop=log.scrollHeight}
  poll().catch(error);timer=setInterval(()=>{if(!document.hidden)poll().catch(error)},5000)
@@ -227,6 +249,9 @@ document.addEventListener('click',async e=>{
  const [a,id]=b.dataset.do.split(':'),s=byId(id)
  try{switch(a){
  case 'home':go(stories.findIndex(s=>s.id==='1'));break
+ case 'join':resumeAfterLogin=()=>chat(room);auth('login');break
+ case 'finish':finishAuth();break
+ case 'copykey':await navigator.clipboard.writeText(panel.querySelector('code').textContent);b.textContent='Copied';break
  case 'close':dialog.close();break
  case 'open':dialog.close();go(stories.indexOf(s));break
  case 'go':go(+id);break
