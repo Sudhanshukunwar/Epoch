@@ -1,5 +1,5 @@
 import {notes} from './notes.js'
-import {musicUI,toggleMusic} from './music.js'
+import {musicUI} from './music.js'
 import {stories} from './stories.js'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const icons={compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-3 6-5 2 3-6z',chat:'M21 11a9 9 0 0 1-13 8l-6 2 2-6a9 9 0 1 1 17-4M8 10h8M8 14h5',save:'M6 3h12v18l-6-4-6 4z',world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',down:'M6 9l6 6 6-6',book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',x:'M6 6l12 12M6 18 18 6'}
@@ -350,7 +350,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b)return
  const [a,id]=b.dataset.do.split(':'),s=byId(id)
  try{switch(a){
- case 'music':await toggleMusic();break
+ case 'music':break
  case 'know':discovery(s||current());break
  case 'allFacts':topics();break
  case 'home':go(stories.findIndex(s=>s.id==='1'));break

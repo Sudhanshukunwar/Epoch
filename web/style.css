@@ -96,3 +96,13 @@ dialog .close:focus-visible{outline:2px solid var(--accent)}
 @media(max-height:530px) and (orientation:landscape){
  #longRead{bottom:102px}.actions button{height:36px}
 }
+
+header .waitingSound{color:var(--accent)}
+@media(max-width:1100px){
+ header .waitingSound .soundLabel{display:block;font-size:10px;letter-spacing:.025em}
+ header .waitingSound .soundBars{display:none}
+}
+@media(max-width:360px){
+ header .tools{gap:2px}
+ header #account button{max-width:65px;text-overflow:ellipsis}
+}

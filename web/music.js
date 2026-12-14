@@ -5,6 +5,7 @@ function save(key,value){try{localStorage.setItem('epoch:'+key,value)}catch{}}
 let enabled=read('music','on')!=='off'
 let level=Math.min(1,Math.max(0,Number(read('volume','.42'))))
 if(!Number.isFinite(level))level=.42
+if(!level)enabled=false
 const chords=[[38,45,53,57],[34,41,50,53],[36,43,52,55],[33,40,49,52],[38,45,53,60],[41,48,53,57],[31,38,46,53],[33,40,49,57]]
 const motif=[62,65,69,72,69,65,64,62,57,62,65,69,67,64,61,57]
 
@@ -60,13 +61,27 @@ function tempo(id){
 function fade(){
  if(gain)gain.gain.setTargetAtTime(enabled&&!document.hidden?level:0,audio.currentTime,.035)
 }
+// Start a short D minor chord while the loop is being prepared.
+function opening(){
+ const now=audio.currentTime
+ for(const hz of [146.83,220,293.66,349.23]){
+  const tone=audio.createOscillator(),env=audio.createGain()
+  tone.frequency.value=hz
+  env.gain.setValueAtTime(0,now)
+  env.gain.linearRampToValueAtTime(.055,now+.04)
+  env.gain.exponentialRampToValueAtTime(.0001,now+1.8)
+  tone.connect(env).connect(gain)
+  tone.start(now)
+  tone.stop(now+1.85)
+ }
+}
 function play(){
  if(!enabled||document.hidden)return
  clearTimeout(pauseTimer)
  const Audio=window.AudioContext||window.webkitAudioContext
  if(!Audio)return
  if(!audio){
-  audio=new Audio({latencyHint:'playback'})
+  audio=new Audio({latencyHint:'interactive'})
   gain=audio.createGain()
   gain.gain.value=0
   gain.connect(audio.destination)
@@ -75,7 +90,9 @@ function play(){
  // Call resume synchronously inside a gesture even when an autoplay request is pending.
  if(audio.state!=='running')audio.resume().catch(paintButtons)
  if(!rendering){
-  rendering=score().then(({buffer,length,scale})=>{
+  fade()
+  opening()
+  rendering=new Promise(resolve=>setTimeout(resolve,0)).then(score).then(({buffer,length,scale})=>{
    source=audio.createBufferSource()
    source.buffer=buffer
    source.loop=true
@@ -98,24 +115,29 @@ function pause(){
  pauseTimer=setTimeout(()=>{if(!enabled||document.hidden)audio.suspend().catch(()=>{})},250)
 }
 function paintButtons(){
- const active=enabled&&audio?.state==='running'&&!!source&&!document.hidden
+ const active=enabled&&audio?.state==='running'&&!document.hidden
+ const waiting=enabled&&!active
+ const label=waiting?'Play sound':active?'Music on':'Music off'
  document.querySelectorAll('[data-do=music]').forEach(el=>{
-  el.setAttribute('aria-pressed',String(enabled))
-  el.title=enabled?'Turn music off':'Turn music on'
+  el.setAttribute('aria-pressed',String(active))
+  el.title=active?'Turn music off':'Play music'
+  el.classList.toggle('waitingSound',waiting)
   el.setAttribute('aria-label',el.title)
   el.classList.toggle('sounding',!!active)
-  el.innerHTML='<span class="soundBars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span class="soundLabel">'+(enabled?'Music on':'Music off')+'</span>'
+  el.innerHTML='<span class="soundBars" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span class="soundLabel">'+label+'</span>'
  })
  const volume=document.querySelector('#volume')
  if(volume){volume.value=level*100;volume.oninput=()=>{
   level=volume.value/100
   save('volume',String(level))
-  if(level>0&&!enabled)toggleMusic()
+  if(level===0){enabled=false;save('music','off');pause();paintButtons()}
+  else if(!enabled)toggleMusic()
   else fade()
  }}
 }
 function unlock(event){
- if(enabled&&audio?.state!=='running'&&!event.target.closest?.('[data-do=music]'))play()
+ if(event.target.closest?.('[data-do=music]'))return
+ if(enabled&&audio?.state!=='running')play()
 }
 for(const type of ['pointerdown','touchend','click','keydown'])document.addEventListener(type,unlock,{capture:true,passive:true})
 document.addEventListener('visibilitychange',()=>document.hidden?pause():play())
@@ -125,12 +147,17 @@ export function musicUI(id){
  if(source)source.playbackRate.setTargetAtTime(rate,audio.currentTime,.65)
  paintButtons()
 }
-export function toggleMusic(){
- enabled=!enabled
+document.addEventListener('click',event=>{
+ if(event.target.closest?.('[data-do=music]'))toggleMusic()
+})
+function toggleMusic(){
+ // The first press on a blocked player should resume it, never mute it.
+ enabled=!(enabled&&audio?.state==='running')
  save('music',enabled?'on':'off')
  if(enabled&&level===0){level=.42;save('volume',String(level))}
  if(enabled)play()
  else pause()
  paintButtons()
 }
+paintButtons()
 play()
