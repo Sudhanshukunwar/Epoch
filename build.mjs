@@ -1,0 +1,5 @@
+import {readFileSync as read,writeFileSync,mkdirSync,cpSync,readdirSync} from 'node:fs'
+mkdirSync('dist/server',{recursive:true})
+for(const d of ['.openai','drizzle'])cpSync(d,'dist/'+d,{recursive:true})
+const assets=Object.fromEntries(readdirSync('web').map(f=>[f==='index.html'?'/':'/'+f,[{html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript; charset=utf-8',webp:'image/webp'}[f.split('.').pop()],read('web/'+f,'base64')]]))
+writeFileSync('dist/server/index.js',read('api.js','utf8').replace('export async','async')+'\nconst assets='+JSON.stringify(assets)+'\n'+read('worker.js','utf8'))

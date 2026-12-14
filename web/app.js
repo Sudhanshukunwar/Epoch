@@ -1,0 +1,253 @@
+import {stories} from './stories.js'
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+const icons={compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-3 6-5 2 3-6z',chat:'M21 11a9 9 0 0 1-13 8l-6 2 2-6a9 9 0 1 1 17-4M8 10h8M8 14h5',save:'M6 3h12v18l-6-4-6 4z',world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',down:'M6 9l6 6 6-6',book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',x:'M6 6l12 12M6 18 18 6'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
+$$('i').forEach(i=>i.outerHTML=icon(i.textContent))
+const dialog=$('dialog'),panel=$('#panel')
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(action,title,cls='outline')=>'<button class="'+cls+'" data-do="'+action+'">'+title+'</button>'
+let filtered=stories,pos=5,folk=false,me={},saved=[],timer,notice,room,chapter=0,story,version=0
+const current=()=>filtered[pos], byId=id=>stories.find(s=>s.id===id)
+function toast(t){clearTimeout(notice);$('#toast').textContent=t;notice=setTimeout(()=>$('#toast').textContent='',2100)}
+function stop(){clearInterval(timer);version++}
+function show(html){toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
+dialog.onclose=stop
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+function marks(){$$('[data-do^="mark:"]').forEach(b=>{let on=saved.includes(b.dataset.do.split(':')[1]);b.classList.toggle('marked',on);b.setAttribute('aria-label',on?'Remove bookmark':'Bookmark story');b.setAttribute('aria-pressed',on)})}
+import {media} from './media.js'
+const pages=["Great_Pyramid_of_Giza", "Battle_of_the_Hydaspes", "Ashoka", "Assassination_of_Julius_Caesar", "Silk_Road", "Viking_Age", "Mohenjo-daro", "The_Buddha", "Hua_Mulan", "King_Arthur", "Genghis_Khan", "Mansa_Musa", "Gutenberg_Bible", "Zheng_He", "Taj_Mahal", "Storming_of_the_Bastille", "Partition_of_India", "Apollo_11", "Tikal", "Lascaux", "Baghdad", "Rani_of_Jhansi", "Meiji_Restoration", "Western_Front_(World_War_I)", "World_War_II", "Fall_of_the_Berlin_Wall", "Polynesian_navigation"]
+// Camera focal point, visual motif and three short beats for each work.
+const direction=`52,30|pyramid|Limestone arrives by river. At Giza, the workers build upward, course by course.|A ruler remembered in stone|Khufu’s enormous tomb survives. So does this tiny figure of the king.|How many people does it take to build a monument to one man?
+66,40|river|Across the flooded Hydaspes, Porus waits. Alexander crosses upstream under cover of darkness.|The far bank|Porus loses the battle. Alexander leaves him in power. Farther east, the Macedonian army refuses to march on.|At the next river, the soldiers decide where an empire ends.
+48,43|edict|Ashoka takes Kalinga. His own account remembers the families scattered by his victory.|Words cut into rock|The emperor orders his remorse made public. Rock edicts carry his words across the empire.|Whose account is missing from the stone?
+55,52|senate|Caesar enters a meeting of the Senate. The conspirators close in.|The Ides of March|The senators leave a dead dictator behind. Outside, their hopes of restoring the republic unravel.|Civil war clears the way for Augustus.
+43,44|route|Silk travels west, passing from one merchant to another across the length of Asia.|The return journey|Horses travel east. Reports from the envoy Zhang Qian draw the Han court closer to Central Asia.|There was never just one Silk Road.
+50,46|sea|In 793, raiders reach Lindisfarne. The fear recorded there echoes in later images of raids on other shores.|Beyond the raid|A ship carved into stone preserves another part of the story. Ships carry settlers and merchants, too.|The same sea connects ports and exposes them to attack.
+52,58|city|Walk the streets of Mohenjo-daro. Beneath the brickwork, covered drains carry water away.|The Great Bath|Steps descend into a pool lined with carefully sealed bricks. Its precise purpose remains a mystery.|A city speaks through its plumbing, even when its script stays silent.
+50,28|wheel|Tradition tells of a seeker who tries extremes of comfort and hunger before finding a middle way.|A name on a pillar|Centuries later, an inscription at Lumbini records Ashoka’s visit to the Buddha’s birthplace.|How does a teaching travel beyond the lifetime of its teacher?
+45,42|route|In the ballad, a daughter sees her father’s name on the rolls and rides out in his place.|Homecoming|After years away, Mulan returns home. Only now do her companions learn who rode beside them.|The ballad endures. Its heroine’s identity remains a legend.
+47,35|wheel|A king gathers a court. Storytellers add lovers and rivals, among them Tristan and Isolde.|A king woven in thread|Geoffrey of Monmouth’s account helps turn Arthur into a conquering monarch. Later romances add the Round Table.|A legendary king takes on the ideals of each age.
+53,44|route|On the steppe, leaders assemble around Temüjin. In 1206 they name him Genghis Khan.|An expanding empire|Former rivals serve under a single ruler. His armies carry destruction far beyond Mongolia.|Later generations cross Eurasia along the routes of conquest.
+48,36|route|Mansa Musa leaves Mali for Mecca. In Cairo, the gold he distributes astonishes observers.|A reputation travels|Stories of his wealth reach Mediterranean mapmakers. They place the ruler of Mali on their maps.|A pilgrimage redraws a distant world’s picture of Africa.
+54,58|press|A compositor sets letters one by one. The press transfers a whole page in a single impression.|A closer look|Printers reuse the metal letters. Artists still add colored initials and ornament by hand.|A printed page can still bear the touch of a single hand.
+56,60|sea|Zheng He sails from Ming China. His crews use monsoon winds to cross the Indian Ocean.|An extraordinary arrival|A giraffe arrives at the Ming court through diplomatic exchanges with Bengal. An artist records the encounter.|What else crossed the ocean with the fleets?
+50,34|dome|On the Yamuna, Shah Jahan commissions a tomb for Mumtaz Mahal. Its reflection completes the symmetry.|The patron|Court artists depict the emperor standing above the world. At Agra, the river and gardens frame an expression of grief.|Two portraits of power, one in paint and one in marble.
+43,52|crowd|Paris, 14 July. A crowd searching for gunpowder approaches the gates of the Bastille.|The fortress falls|The governor surrenders. Artists turn a chaotic afternoon into an enduring image of revolution.|How did a prison become a symbol of liberty?
+48,38|border|Leaders meet to decide how British India will be divided. Punjab and Bengal face new borders.|August 1947|Independence arrives alongside mass displacement. Families board overcrowded trains in search of safety.|A familiar journey becomes a border crossing.
+52,31|orbit|Aldrin stands on the Moon. In his visor, the photographer and the lunar module appear in miniature.|Four days earlier|A Saturn V lifts three men from Florida. Two will walk on the surface. One will circle above them.|What does home look like from another world?
+48,45|pyramid|Temple roofs break through the canopy at Tikal. Rival Maya courts build cities across the lowlands.|History in stone|Carvers at cities such as Copán preserve the signs and images of a world of competing dynasties.|The cities change. Maya languages and communities endure.
+50,40|torch|A pool of lamplight moves over limestone. The slope of a wall becomes the back of an animal.|In the dark|Pigment follows the contours of the rock. The artists leave no written explanation of their work.|What did the animals look like in moving firelight?
+46,47|city|Al-Mansur plans a capital beside the Tigris. Four roads converge on the center of a ring of walls.|A city of learning|Generations of scholars gather in Baghdad. The much later Mustansiriyya school preserves a courtyard built for study.|Ideas translated in Baghdad travel far beyond its walls.
+53,45|crowd|The revolt spreads from Meerut to Delhi. In Jhansi, British forces close in on the fort.|Lakshmibai|The queen of Jhansi escapes the siege and continues resisting. She dies in 1858, the year the Crown takes control.|A defeated ruler becomes an emblem of resistance.
+50,48|press|The shogun returns governing authority to the emperor. A political order more than two centuries old breaks apart.|The Meiji era|Reformers centralize power. Schools and railways reshape ordinary life as Japan expands its influence overseas.|Who bears the cost of a nation’s transformation?
+52,45|border|An assassination in Sarajevo sets armies in motion. Across the Western Front, movement slows to a crawl.|In the trenches|Soldiers from across the world endure years of fighting. The armistice finally comes in November 1918.|The fighting stops. The empires that sent them are coming apart.
+50,38|border|Germany invades Poland in 1939. In China, full-scale war with Japan has already raged for two years.|A war across continents|Cities fall into ruin. In Europe, Nazi Germany and its collaborators murder six million Jews in the Holocaust.|In 1945, millions face the question of where to go home.
+51,56|wall|A confused announcement sends East Berliners to the crossings. Crowds build on both sides of the wall.|An open border|The guards open the gates. People chip away at the barrier that separated families for decades.|Less than a year later, Germany reunites.
+49,54|sea|Navigators follow stars, winds and long ocean swells. Voyagers from East Polynesia reach Aotearoa.|An ocean of knowledge|Centuries later, the navigator Tupaia helps chart Pacific islands for European travelers.|For those who can read it, the ocean is a route between homes.`.split('\n').map(line=>line.split('|'))
+const $id=id=>document.getElementById(id)
+const scene=$id('scene'),painting=$id('painting'),artifact=$id('artifact'),cap=$id('caption'),end=$id('ending'),focusDot=$id('focus'),title=$id('title'),cue=$id('cue'),play=$('[data-do=play]')
+const canvas=$('canvas'),g=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+const clamp=n=>Math.max(0,Math.min(1,n)),ease=n=>{n=clamp(n);return n*n*(3-2*n)}
+let p=0,playing=false,previous=0,mx=0,my=0,dx=0,dy=0,start=0,lastMode='',lastCaption=-1
+const max=()=>document.documentElement.scrollHeight-innerHeight
+function toggle(on){
+ playing=on;play.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3l14 9-14 9z"/></svg>'
+ play.title=on?'Pause animation':'Play animation';play.setAttribute('aria-label',on?'Pause animation':'Play animation')
+}
+function ruler(){
+ const m=innerWidth<680?8:innerWidth<1000?5:3
+ $id('ruler').innerHTML=stories.map((s,i)=>'<button data-do="go:'+i+'" aria-label="'+s.date+' '+s.title+'" title="'+s.date+' · '+s.title+'" class="'+(pos===i?'here':'')+'" style="left:'+i/26*100+'%"><span>'+((i===pos||((i%m===0||i===26)&&Math.abs(i-pos)>=m*.75&&(i===26||26-i>=m*.75)))?s.date:'')+'</span></button>').join('')
+}
+function go(i){
+ const old=current()
+ pos=(i+stories.length)%stories.length;const s=current(),k=+s.id*2
+ toggle(false);scrollTo(0,0);start=performance.now();p=0;lastCaption=-1
+ painting.src='/'+k+'.webp';artifact.firstElementChild.src='/'+(k+1)+'.webp'
+ painting.alt=media[k][0];artifact.firstElementChild.alt=media[k+1][0]
+ $id('relief').hidden=true;$id('relief').style.display=k===2?'':'none'
+ const heading=k===2?'Alexander <em>&amp; Porus</em>':s.title
+ $('h1').innerHTML=heading
+ title.style.setProperty('--size',Math.min(15,178/(k===2?17:s.title.length+1))+'vw')
+ $id('byline').textContent=(s.legend?'Folklore · ':'')+s.place+'  /  '+s.date
+ $('.position b').textContent=String(pos+1).padStart(2,'0')
+ $id('pin').dataset.do='mark:'+s.id
+ $('#ending h2').textContent=direction[s.id][5]
+ $('#ending .over').textContent=s.title+' · '+s.date
+ document.title=s.title+' — Epoch'
+ if(!reduce)$('#theater').animate([{opacity:.05,filter:'blur(9px)'},{opacity:1,filter:'blur(0)'}],{duration:850})
+ ruler();marks()
+}
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;ruler()}
+window.onresize=resize
+window.onpointermove=e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
+for(const event of ['wheel','touchstart'])window.addEventListener(event,()=>toggle(false),{passive:true})
+window.onkeydown=e=>{if(dialog.open)return;if(e.key==='ArrowRight')go(pos+1);if(e.key==='ArrowLeft')go(pos-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
+function tick(t){
+ requestAnimationFrame(tick)
+ const dt=Math.min(70,t-previous);previous=t
+ if(dialog.open||document.hidden)return
+ if(playing){p=Math.min(1,p+dt/29000);scrollTo(0,p*max());if(p>=1)toggle(false)}
+ else p+=(scrollY/Math.max(1,max())-p)*(reduce?1:1-Math.exp(-dt/105))
+ const s=current(),[point,shape,beat,subtitle,second]=direction[s.id],w=innerWidth,h=innerHeight,m=w<680
+ const [x,y]=point.split(',').map(Number)
+ dx+=(mx-dx)*.06;dy+=(my-dy)*.06
+ const move=reduce?0:1,zoom=ease((p-.04)/.43),turn=ease((p-.39)/.22),out=ease((p-.77)/.18),intro=reduce?1:ease((t-start)/1700)
+ const scale=1+move*(.052*(1-intro)+.39*zoom+.14*turn+.008*Math.sin(t*.00045))
+ scene.style.transform='translate3d('+((50-x)*zoom*.65+dx*.65)*move+'%,'+((46-y)*zoom*.42+dy*.65)*move+'%,0) scale('+scale+')'
+ title.style.transform='translateY('+((1-intro)*18-p*185)*move+'%) scale('+(1+move*p*.8)+')'
+ title.style.opacity=1-ease((p-.025)/.13)
+ $id('relief').style.opacity=1-ease(p/.2)
+ $id('wash').style.background='linear-gradient(#060500c9,transparent 20%,transparent 52%,#080604ef 99%),linear-gradient('+(m?'0':'90')+'deg,rgba(5,5,4,'+(.13+.81*ease(p/.18))+'),transparent 78%),rgba(11,9,7,'+(.83*turn-.28*out)+')'
+ const a=ease((p-.12)/.085)*(1-ease((p-.406)/.095)),b=ease((p-.48)/.1)*(1-ease((p-.76)/.1))
+ const ix=p<.48?0:1
+ if(lastCaption!==ix){$('#caption .over').textContent=ix?subtitle:s.place+' · '+s.date;$('#caption p').textContent=ix?second:beat;lastCaption=ix}
+ cap.style.opacity=a+b;cap.style.transform='translateY('+(-50+(1-a-b)*move*18)+'%)'
+ focusDot.style.opacity=0
+ focusDot.style.left=(Math.max(53,x)+2)+'%';focusDot.style.top=y+'%'
+ artifact.style.opacity=turn*(1-out)
+ artifact.style.transform='translateZ('+move*((turn-1)*650+(p-.6)*185)+'px) rotateY('+move*((1-turn)*42-6+dx*7+out*30)+'deg) rotateZ('+move*(p-.72)*8+'deg)'
+ end.style.opacity=out;end.style.pointerEvents=out>.7?'auto':'none';end.inert=out<.7
+ const mode=p<.1?'Scroll to enter':p>.91?'Replay':'Continue'
+ if(mode!==lastMode){cue.innerHTML=mode+icon('down');lastMode=mode}
+ $id('meter').style.width=p*100+'%'
+ draw(shape,reduce?0:t/1000,w,h,clamp((p-.16)/.29),ease((p-.16)/.12)*(1-ease((p-.52)/.12)),s.id)
+}
+function draw(shape,t,w,h,u,alpha,id){
+ g.clearRect(0,0,w,h)
+ const mobile=w<680
+ g.save()
+ for(let i=0;i<85;i++){
+ const k=(i*47%97)/97
+ g.fillStyle='rgba(255,221,160,'+(.1+k*.43)+')'
+ g.beginPath();g.arc(((i*.617+t*.003)%1)*w,((i*.377+10000-t*.016*(.4+k))%1)*h,.25+k*1.17,0,7);g.fill()
+ }
+ g.restore()
+ if(alpha<.001)return
+ g.save();g.globalAlpha=alpha
+ g.translate(w*(mobile?.5:.69),h*(mobile?.34:.48))
+ const size=Math.min(w*(mobile?.75:.38),h*.47)/400;g.scale(size,size)
+ const glow=g.createRadialGradient(0,0,10,0,0,245);glow.addColorStop(0,'#0e0a08d1');glow.addColorStop(1,'#130f0a00')
+ g.fillStyle=glow;g.fillRect(-250,-250,500,500)
+ g.lineWidth=1.3;g.strokeStyle='#f9ecd4cc';g.fillStyle='#ff835b'
+ const line=(...pts)=>{g.beginPath();pts.forEach(([x,y])=>g.lineTo(x,y));g.stroke()}
+ const circle=(x,y,r,fill=false)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);if(fill)g.fill();else g.stroke()}
+ const label=(s,x,y)=>{g.font='14px Georgia';g.textAlign='center';g.fillStyle='#fff4df';g.fillText(s,x,y);g.fillStyle='#ff835b'}
+ const travel=(x,y,x2,y2)=>{g.setLineDash([4,6]);line([x,y],[x2,y2]);g.setLineDash([]);circle(x+(x2-x)*u,y+(y2-y)*u,6,true)}
+ if(shape==='river'){
+ for(let i=0;i<9;i++){g.beginPath();g.moveTo(-45+i*6,-180);g.bezierCurveTo(60,-50,-92+i*10,0,25+i*6,178);g.stroke()}
+ label('Hydaspes',0,-190);label('Alexander',-110,45);label('Porus',110,45)
+ for(let i=0;i<9;i++){const q=clamp(u*1.4-i*.042);circle(-130+q*220,-i*3-100*Math.sin(q*Math.PI),4,true)}
+ }else if(shape==='pyramid'||shape==='dome'){
+ for(let i=0;i<30*u;i++){const y=120-i*8,r=shape==='pyramid'?150-i*5:Math.sqrt(Math.max(0,1-(i/30)**2))*118;line([-r,y],[r,y]);if(i%3===0)circle(0,y,2,true)}
+ line([-190,122],[190,122]);if(shape==='dome')for(const x of [-156,156])line([x,120],[x,120-210*u])
+ }else if(shape==='sea'||shape==='route'){
+ const names={4:['Han China','Central Asia'],5:['Scandinavia','British Isles'],8:['Home','Frontier'],10:['Mongolia','Central Asia'],11:['Mali','Mecca'],13:['China','East Africa'],26:['Polynesia','Aotearoa']}[id]
+ for(let i=0;i<60;i++)circle((i*97%400)-200,(i*19%280)-140,1)
+ for(let i=0;i<5;i++) {const x=-145+i*72,y=-65*Math.sin(i*.77);circle(x,y,4);if(i<4){const n=u;u=clamp(n*4-i);if(u>0)travel(x,y,x+72,-65*Math.sin((i+1)*.77));u=n}}
+ label(names[0],-133,35);label(names[1],135,35)
+ if(shape==='sea')for(let k=0;k<5;k++)line(...Array.from({length:83},(_,i)=>[i*4-166,75+k*10+Math.sin(i*.2+t)*4]))
+ }else if(shape==='press'||shape==='edict'){
+ for(let i=0;i<84*u;i++) {const x=i%12*23-135,y=Math.floor(i/12)*31-100;g.strokeRect(x,y,17,23);if(i%4===0)g.fillRect(x+3,y+3,11,17)}
+ }else if(shape==='border'||shape==='wall'){
+ for(let i=0;i<21;i++){const y=i*14-140,x=shape==='wall'?0:Math.sin(i*.82)*16;g.strokeRect(x,y,24,12);for(let j=0;j<5;j++){const sign=i%2?1:-1;circle(x+12+sign*(30+j*23+(id==16? -165:32)*u),y+5,2.6,true)}}
+ }else if(shape==='torch'){
+ const l=g.createRadialGradient(-130+u*270,0,0,-130+u*270,0,130);l.addColorStop(0,'#ffb55688');l.addColorStop(1,'#ffa85300');g.fillStyle=l;g.fillRect(-300,-250,600,500)
+ }else{
+ const radius=shape==='senate'?150-105*u:134
+ circle(0,0,radius);circle(0,0,11,true)
+ for(let i=0;i<32;i++){const a=i*Math.PI/16+u*.72;const x=Math.cos(a)*radius,y=Math.sin(a)*radius
+ if(shape==='wheel'||shape==='city')line([0,0],[x*u,y*u])
+ if(shape==='crowd'||shape==='senate')circle(x,y,4,true)
+ if(shape==='orbit'&&i===0){circle(134*Math.cos(u*6.28),134*Math.sin(u*6.28),7,true);label('Moon',0,40)}
+ if(shape==='city')circle(0,0,40+i*2*u)}
+ }
+ g.restore()
+}
+
+const sources={2:'https://www.thebharatrepo.com/archive/artifact/ashoka-major-rock-edict-xiii',8:'https://afe.easia.columbia.edu/main_pop/ps/ps_china-mulan.htm',9:'https://historyofwales.cymru/en/events/the-history-of-the-kings-of-britain'}
+function credits(){
+ const s=current(),id=+s.id
+ const entries=media.slice(id*2,id*2+2).map(([file,artist,license],i)=>{
+ const url='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file)
+ const link=license.startsWith('CC BY')?'<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/'+license.slice(3).toLowerCase().replaceAll(' ','/')+'/">'+license+'</a>':license
+ return '<div><a target=_blank rel=noopener href="'+url+'"><img alt="" src="/'+(id*2+i)+'.webp"><span>'+esc(file.replaceAll('_',' '))+'<br><small>'+esc(artist)+'</small></span></a><small>'+link+' · Wikimedia Commons</small></div>'
+ }).join('')
+ show('<h2>'+s.title+'</h2><small>'+s.date+' · '+s.place+'</small><div class=list>'+entries+'</div><p>Images are resized and cropped for the screen. Paintings may depict events centuries later. Animated diagrams are interpretive and are not to scale.</p><div class=row><a class=outline target=_blank rel=noopener href="https://en.wikipedia.org/wiki/'+pages[id]+'">Historical context</a>'+(sources[id]?'<a class=outline target=_blank rel=noopener href="'+sources[id]+'">Further reading</a>':'')+'</div>')
+}
+function library(only){
+ show('<h2>'+(only?'Saved stories':'Story index')+'</h2>'+(only?'<small>On this device</small>':'<input aria-label="Search" placeholder="Find a place, year or person"><div class=row><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div>')+'<div class=list></div>')
+ function results(){
+ const q=$('#panel input')?.value.toLowerCase()||'',region=$('#region'),era=$('#era')
+ $('.list').innerHTML=stories.filter((s,i)=>only?saved.includes(s.id):(!region.selectedIndex||s.region===region.value||region.value==='Asia'&&s.region==='India'||s.legend===region.value)&&(!era.selectedIndex||era.selectedIndex===(i<9?1:i<18?2:i<19?3:4))&&[s.date,s.title,s.region,s.place,s.a,s.b,s.legend].join(' ').toLowerCase().includes(q)).map(s=>btn('open:'+s.id,'<img loading=lazy src="/'+(+s.id*2)+'.webp" alt=""><span>'+s.title+'<br><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small></span>','')).join('')||'<p>'+(only?'Use the bookmark in the bottom corner to save a story.':'No stories found.')+'</p>'
+ }
+ results();if(!only)$$('#panel input,#panel select').forEach(el=>el.oninput=results)
+}
+
+async function api(path,data){
+ const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
+ const out=await res.json();if(out.error)throw Error(out.error);return out
+}
+async function account(){
+ me=await api('me')
+ $('#account').innerHTML=me.user?btn('profile',esc(me.user),''):btn('login','Log in','')+btn('signup','Sign up','primary')
+ saved=JSON.parse(localStorage.getItem('epoch:'+(me.user||''))||'[]');marks()
+}
+function auth(mode){
+ const title={login:'Log in',signup:'Sign up',reset:'Reset password'}[mode]
+ if(!me.local)return show('<h2>'+title+'</h2><p>Use your ChatGPT account. To recover your password, choose the password reset option when signing in.</p><a target=_top class=primary href="/signin-with-chatgpt?return_to=/">Continue with ChatGPT</a>')
+ show('<h2>'+title+'</h2><small>Local account · '+(mode==='reset'?'Use the key you saved at signup.':'Your details stay on this server.')+'</small><form>'+(mode==='signup'?'<input required name=name placeholder="Display name" maxlength=32>':'')+'<input required name=email type=email placeholder="Email">'+(mode==='reset'?'<input required name=code placeholder="Recovery key">':'')+'<input required name=password type=password minlength=8 placeholder="Password (8+ characters)"><button class=primary>'+title+'</button></form><div class=row>'+(mode==='login'?btn('reset','Forgot password?','')+btn('signup','Sign up',''):btn('login','Log in',''))+'</div>')
+ submit(async data=>{const r=await api('auth',{mode,...data});await account();if(r.recovery)show('<h2>Save your recovery key</h2><p>This is the only way to reset your local password. Keep it private.</p><code>'+r.recovery+'</code><div class=row>'+btn('close','Done','primary')+'</div>');else dialog.close()})
+}
+function submit(fn){$('form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await fn(Object.fromEntries(new FormData(e.target)))}catch(err){error(err)}finally{b.disabled=false}}}
+function error(e){if(dialog.open)$('#error').textContent=e.message;else toast(e.message)}
+let rooms=[]
+async function directory(s){
+ story=s
+ show('<h2>Discussion rooms</h2>'+(s?'<p>'+s.title+'</p>':'')+btn('create','+ Create room','primary')+'<div class=list>Loading…</div>')
+ const v=version
+ rooms=await api('rooms');if(v!==version)return
+ $('.list').innerHTML=rooms.filter(r=>!s||r.story===s.title).map(r=>btn('room:'+r.id,'<span>'+esc(r.title)+'<br><small>'+esc(r.story)+' · '+r.total+' messages</small></span>','')).join('')||'<p>No rooms yet. Start the first conversation.</p>'
+}
+function create(){
+ if(!me.user)return auth('login')
+ const title=story?.title||current()?.title||'World history'
+ show('<h2>Create room</h2><p>'+title+' · Visible to all site visitors</p><form><input name=title required maxlength=80 placeholder="What would you like to discuss?"><button class=primary>Create room</button></form>')
+ submit(async data=>chat(await api('rooms',{...data,story:title})))
+}
+function chat(r){
+ room=r
+ show('<small>'+esc(r.story)+' · Hosted by '+esc(r.owner)+'</small><h2>'+esc(r.title)+'</h2><div id=log></div>'+(me.user?'<form><textarea required name=body maxlength=1000 placeholder="Write a message"></textarea><button class=primary>Send</button></form>':btn('login','Log in to join'))+'<div class=row>'+btn('rooms','All rooms')+'</div>')
+ const v=version;let last=-1
+ async function poll(){const msgs=await api('chat?id='+r.id);if(v!==version||last>=(msgs.at(-1)?.id||0))return;last=msgs.at(-1)?.id||0;const log=$('#log');log.innerHTML=msgs.map(m=>'<p><small>'+esc(m.author)+' · '+new Date(m.created).toLocaleString()+'</small><br>'+esc(m.body)+'</p>').join('')||'<p>Start the conversation.</p>';log.scrollTop=log.scrollHeight}
+ poll().catch(error);timer=setInterval(()=>{if(!document.hidden)poll().catch(error)},5000)
+ if(me.user)submit(async data=>{await api('chat',{id:r.id,...data});if(version===v){$('textarea').value='';await poll()}})
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-do]');if(!b)return
+ const [a,id]=b.dataset.do.split(':'),s=byId(id)
+ try{switch(a){
+ case 'home':go(stories.findIndex(s=>s.id==='1'));break
+ case 'close':dialog.close();break
+ case 'open':dialog.close();go(stories.indexOf(s));break
+ case 'go':go(+id);break
+ case 'next':go(pos+1);break
+ case 'prev':go(pos-1);break
+ case 'play':if(p>.98){p=0;scrollTo(0,0)}toggle(!playing);break
+ case 'scroll':toggle(false);scrollTo({top:max()*(p<.22?.29:p<.53?.66:p<.91?1:0),behavior:reduce?'instant':'smooth'});break
+ case 'sources':credits();break
+ case 'random':dialog.close();go(pos+1+Math.floor(Math.random()*26));break
+
+ case 'mark':saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.setItem('epoch:'+(me.user||''),JSON.stringify(saved));marks();if(!dialog.open)toast(saved.includes(id)?'Story saved':'Bookmark removed');break
+ case 'saved':case 'search':library(a==='saved');break
+ case 'rooms':await directory();break
+ case 'discuss':await directory(current());break
+ case 'create':create();break
+ case 'room':chat(rooms.find(r=>r.id===+id));break
+ case 'login':case 'reset':case 'signup':auth(a);break
+ case 'profile':show('<h2>'+esc(me.user)+'</h2>'+(me.local?btn('logout','Log out'):'<a class=outline target=_top href="/signout-with-chatgpt?return_to=/">Log out of ChatGPT</a>'));break
+ case 'logout':await api('auth',{mode:'logout'});await account();dialog.close();break
+ }}catch(err){error(err)}
+})
+
+history.scrollRestoration='manual';resize();go(stories.findIndex(s=>s.id==='1'));account().catch(error);requestAnimationFrame(tick)
+
