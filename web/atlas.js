@@ -8,7 +8,7 @@ const journeys={
  13:[[119,32],[122,29],[109,14],[104,1],[95,6],[80,6],[75,11],[65,16],[55,16],[47,10],[40,-3]],
  26:[[-149,-17],[-160,-21],[-177,-31],[175,-38]]
 }
-const times={
+export const times={
  100:['Rome|Ships at the port of Ostia feed an imperial capital.','South Asia|Kushan rulers connect the northwest to Central Asia.','China|Han officials maintain frontier garrisons along trading corridors.'],
  400:['Europe|Two imperial courts govern the eastern and western Roman territories.','India|Gupta patronage supports Sanskrit learning and religious monuments.','Americas|Teotihuacan exerts influence far beyond the Valley of Mexico.'],
  800:['Europe|Charlemagne is crowned emperor in Rome.','West Asia|Harun al-Rashid rules the Abbasid caliphate.','Asia|Tang China trades with Indian Ocean merchants through Guangzhou.'],
@@ -162,3 +162,4 @@ export function atlas({panel,stories,current,btn,reduce},compare=false){
  canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();rotate(lon+(e.key==='ArrowRight'?15:e.key==='ArrowLeft'?-15:0),Math.max(-80,Math.min(80,lat+(e.key==='ArrowUp'?10:e.key==='ArrowDown'?-10:0))))}}
  display()
 }
+

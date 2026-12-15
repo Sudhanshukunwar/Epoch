@@ -24,7 +24,7 @@ createServer(async(req,res)=>{
  res.setHeader('Content-Type',({'html':'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',wav:'audio/wav',webp:'image/webp'})[file.split('.').pop()])
  res.end(readFileSync('web/'+file));return}
  let data=''
- for await(const chunk of req){data+=chunk;if(data.length>8192)throw Error()}
+ for await(const chunk of req){data+=chunk;if(data.length>(p==='/api/profile'?96000:8192))throw Error()}
  const token=digest(req.headers.cookie?.match(/(?:^|; )epoch=([a-f0-9]+)/)?.[1]||'')
  if(p==='/api/auth'){
  if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')throw Error()
@@ -58,3 +58,4 @@ createServer(async(req,res)=>{
  res.writeHead(out.status,Object.fromEntries(out.headers));res.end(await out.text())
  }catch(e){console.error(e.message);res.writeHead(400).end('{"error":"Request failed"}')}
 }).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port))
+

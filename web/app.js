@@ -1,3 +1,6 @@
+import {game} from './game.js'
+import {historyTools} from './history.js'
+import {dashboard,remember} from './dashboard.js'
 import {previews} from './previews.js'
 import {settings} from './settings.js'
 import {hindi} from './hindi.js'
@@ -314,12 +317,13 @@ for(const s of stories){
  s.publicIndex=s.search
  s.slug=normalize(s.title).replaceAll(' ','-')
 }
-const progressKey=s=>'epoch:reader:'+(localStorage.getItem('epoch:language')==='hi'?'hi:':'')+s.id
+const language=()=>['hi','es','fr'].includes(localStorage.getItem('epoch:language'))?localStorage.getItem('epoch:language'):'en'
+const progressKey=s=>'epoch:reader:'+encodeURIComponent(me.user||'')+':'+language()+':'+s.id
 function savedPosition(s){try{return Math.min(1,Math.max(0,Number(localStorage.getItem(progressKey(s)))||0))}catch{return 0}}
 function savePosition(){if(!reader.hidden)try{localStorage.setItem(progressKey(current()),String(reader.scrollTop/Math.max(1,reader.scrollHeight-reader.clientHeight)))}catch{}}
 let activeSection=-1,sections=[],lastPaint=-1
 function library(only){
- show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search by title, person, chapter or place. Sign in to read full stories.')+'</small><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
+ show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search by title, person, chapter or place. Sign in to read full stories.')+'</small><div class=row>'+btn('explore:lives','People & biographies')+btn('explore:today','On this day')+'</div><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
  function results(){
  const q=normalize($('#findStory').value),region=$('#region'),era=$('#era')
  const matches=stories.filter((s,i)=>(!only||saved.includes(s.id))&&(!region.selectedIndex||s.region===region.value||region.value==='Asia'&&s.region==='India'||s.legend===region.value)&&(!era.selectedIndex||era.selectedIndex===(i<9?1:i<18?2:i<19?3:4))&&q.split(' ').every(word=>s.search.includes(word))&&(!/[\u0900-\u097f]/.test($('#findStory').value)||JSON.stringify(hindi(s.id)).includes($('#findStory').value.trim())))
@@ -350,7 +354,7 @@ function clearReading(){
 async function requireReading(title,open){
  const token=++readRequest
  try{
-  const resp=await fetch(libraryData?'/api/me':'/api/library',{cache:'no-store'})
+  const resp=await fetch(libraryData?'/api/me?session=1':'/api/library',{cache:'no-store'})
   const data=await resp.json()
   if(token!==readRequest)return
   if(resp.status===401||(libraryData&&resp.ok&&!data.user)){
@@ -382,19 +386,31 @@ function mountReader(s,link,i){
  paintScene(i);const id=+s.id
  if(link&&location.hash!=='#story/'+s.slug)history.pushState(null,'','#story/'+s.slug)
  const next=stories[(pos+1)%stories.length]
- const hi=localStorage.getItem('epoch:language')==='hi'
- const text=hi?libraryData.hindi[id]:s
+ const lang=language(),hi=lang!=='en'
+ const [summary,units,unit]={hi:['हिन्दी सारांश',' भाग','भाग '],es:['Resumen',' partes','Parte '],fr:['Résumé',' parties','Partie '],en:['',' chapters','Chapter ']}[lang]
+ const text=hi?libraryData[lang==='hi'?'hindi':lang][id]:s
  const v=savedPosition(s),resume=v>.02&&v<.985
+ remember(me.user,s.id)
+ api('activity',{}).catch(()=>{})
  reader.hidden=false;document.body.classList.add('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=true
  reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+'Preview','')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+text.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+text.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
  '<div class=readingGrid><div class=visual><img alt=""><img alt=""><canvas aria-hidden=true></canvas><button class=artCredit data-do=inspect></button></div>'+
- '<div class=copy lang="'+(hi?'hi':'en')+'"><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+text.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+(hi?'हिन्दी सारांश':s.time+' min read')+' &nbsp; / &nbsp; '+text.chapters.length+(hi?' भाग':' chapters')+'</small><div class=listenControls>'+btn('language',hi?'Full English story':'हिन्दी सारांश')+btn('explore:atlas','Explore')+btn('know','Did you know?')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
- text.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>'+(hi?'भाग ':'Chapter ')+''+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
+ '<div class=copy lang="'+lang+'"><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+text.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+(hi?summary:s.time+' min read')+' &nbsp; / &nbsp; '+text.chapters.length+units+'</small><div class=listenControls>'+'<label>Language <select id=readLanguage><option value=en>English · Full story</option><option value=hi>हिन्दी · सारांश</option><option value=es>Español · Resumen</option><option value=fr>Français · Résumé</option></select></label>'+btn('explore:atlas','Explore')+btn('know','Did you know?')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
+ text.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>'+unit+''+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
  (hi?'':'<section class=afterword><div class=over>Afterword · '+esc(notes[id][1])+'</div><h3>'+esc(notes[id][0])+'</h3><p>'+esc(notes[id][2])+'</p><p>'+esc(notes[id][3])+'</p><blockquote>'+esc(notes[id][4])+'</blockquote>'+btn('know:'+id,'Compare sources & vote')+'</section>')+
  '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('quiz:'+s.id,'Collect a stamp','primary')+btn('discuss','Discuss this story')+btn('chapter:0','Start over')+btn('fullscreen','Fullscreen')+btn('explore:settings','Settings')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
  musicUI(s.id);sections=$$('.part');activeSection=-1;lastPaint=-1
  $$('.visual img').forEach((img,i)=>{img.src=frameURL(id*2+i);img.alt=media[id*2+i][0].replaceAll('_',' ')})
+ const selector=$('#readLanguage')
+ selector.value=lang
+ selector.onchange=()=>{
+  const section=activeSection
+  savePosition()
+  localStorage.setItem('epoch:language',selector.value)
+  reader.hidden=true;mountReader(s,false,i)
+  if(section>0)jumpTo(Math.min(section,4))
+ }
  $('#jump').onchange=e=>jumpTo(+e.target.value)
  reader.scrollTop=resume?v*(reader.scrollHeight-reader.clientHeight):0
  marks();reader.focus({preventScroll:true});renderReading()
@@ -451,7 +467,7 @@ async function api(path,data){
 }
 async function account(){
  me=await api('me')
- $('#account').innerHTML=me.user?btn('profile',esc(me.user),''):btn('login','Log in','')+btn('signup','Sign up','primary')
+ $('#account').innerHTML=me.user?btn('profile',(me.profile?.photo?'<img class=miniAvatar alt="" src="'+esc(me.profile.photo)+'">':'')+'<span>'+esc(me.user)+'</span>','myProfile'):btn('login','Log in','')+btn('signup','Sign up','primary')
  saved=JSON.parse(localStorage.getItem('epoch:'+(me.user||''))||'[]');marks()
 }
 let resumeAfterLogin=null
@@ -502,7 +518,12 @@ function chat(r){
  room=r
  show('<small>'+esc(r.story)+' · Hosted by '+esc(r.owner)+'</small><h2>'+esc(r.title)+'</h2><div id=log></div>'+(me.user?'<form><textarea required name=body maxlength=1000 placeholder="Write a message"></textarea><button class=primary>Send</button></form>':btn('join','Log in to join'))+'<div class=row>'+btn('rooms','All rooms')+'</div>')
  const v=version;let last=-1
- async function poll(){const msgs=await api('chat?id='+r.id);if(v!==version||last>=(msgs.at(-1)?.id||0))return;last=msgs.at(-1)?.id||0;const log=$('#log'),follow=!log.children.length||log.scrollHeight-log.clientHeight-log.scrollTop<60;log.innerHTML=msgs.map(m=>'<p><small>'+esc(m.author)+' · '+new Date(m.created).toLocaleString()+'</small><br>'+esc(m.body)+'</p>').join('')||'<p>Start the conversation.</p>';if(follow)log.scrollTop=log.scrollHeight}
+ async function poll(){const msgs=await api('chat?id='+r.id);if(v!==version||last===JSON.stringify(msgs))return;last=JSON.stringify(msgs);const log=$('#log'),follow=!log.children.length||log.scrollHeight-log.clientHeight-log.scrollTop<60;log.innerHTML=msgs.map(m=>'<p><small>'+esc(m.author)+' · '+new Date(m.created).toLocaleString()+'</small><br>'+esc(m.body)+(me.user?'<br><button data-post="'+m.id+'" value=like>↑ '+m.likes+'</button> <button data-post="'+m.id+'" value=reply>Reply</button> <button data-post="'+m.id+'" value=report>Report</button>':'')+'</p>').join('')||'<p>Start the conversation.</p>';log.querySelectorAll('[data-post]').forEach(b=>b.onclick=async()=>{
+ const id=+b.dataset.post
+ if(b.value==='reply'){const input=panel.querySelector('textarea');input.value='@'+msgs.find(m=>+m.id===id).author+' · #'+id+' '+input.value;input.focus();return}
+ if(b.value==='report'&&!confirm('Flag this message for review?'))return
+ try{await api('post',{id,choice:b.value});b.textContent=b.value==='like'?'Upvoted':'Reported';b.disabled=true}catch(e){error(e)}
+ });if(follow)log.scrollTop=log.scrollHeight}
  poll().catch(error);timer=setInterval(()=>{if(!document.hidden&&window.navigator.onLine!==false)poll().catch(error)},3000)
  if(me.user)submit(async data=>{await api('chat',{id:r.id,...data});if(version===v){$('textarea').value='';await poll()}})
 }
@@ -510,14 +531,6 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b)return
  const [a,id]=b.dataset.do.split(':'),s=byId(id)
  try{switch(a){
- case 'language':{
-  const section=activeSection
-  savePosition()
-  localStorage.setItem('epoch:language',localStorage.getItem('epoch:language')==='hi'?'en':'hi')
-  reader.hidden=true;mountReader(current(),false,pos)
-  if(section>0)jumpTo(section)
-  break
- }
  case 'fullscreen':{
   if(document.fullscreenElement)await document.exitFullscreen()
   else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()
@@ -531,6 +544,7 @@ document.addEventListener('click',async e=>{
  case 'know':discovery(s||current());break
  case 'allFacts':topics();break
  case 'home':go(stories.findIndex(s=>s.id==='1'));break
+ case 'gameLogin':resumeAfterLogin=()=>explore('games');auth('login');break
  case 'join':resumeAfterLogin=()=>chat(room);auth('login');break
  case 'finish':finishAuth();break
  case 'copykey':await navigator.clipboard.writeText(panel.querySelector('code').textContent);b.textContent='Copied';break
@@ -555,22 +569,25 @@ document.addEventListener('click',async e=>{
  case 'create':create();break
  case 'room':chat(rooms.find(r=>r.id===+id));break
  case 'login':case 'reset':case 'signup':auth(a);break
- case 'profile':show('<h2>'+esc(me.user)+'</h2>'+(me.local?btn('logout','Log out'):'<a class=outline target=_top href="/signout-with-chatgpt?return_to=/">Log out of ChatGPT</a>'));break
+ case 'profile':dashboard(toolsForView(),account,chat);break
+ case 'person':explore('lives',+id);break
  case 'logout':await api('auth',{mode:'logout'});clearReading();await account();dialog.close();break
  }}catch(err){error(err)}
 })
 
 const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
 function toolsForView(){return {requireReading,panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
-function explore(view='atlas'){
- const tabs={atlas:'Globe',eras:'Meanwhile',lives:'People',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
+function explore(view='atlas',start){
+ const tabs={atlas:'Globe',eras:'Meanwhile',lives:'People',year:'Time machine',families:'Families',today:'On this day',games:'Quiz rooms',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
  if(view==='sources')return credits()
  show('<div class=exploreTabs>'+Object.entries(tabs).map(([id,title])=>'<button data-do="explore:'+id+'" aria-pressed="'+(view===id)+'">'+title+'</button>').join('')+'</div>')
  dialog.classList.add('wide')
  const tab=panel.querySelector('[aria-pressed=true]')
  if(tab)tab.scrollIntoView?.({block:'nearest',inline:'center'})
  const context=toolsForView()
- if(['lives','tales','mystery'].includes(view))archive(context,view)
+ if(['lives','tales','mystery'].includes(view))archive(context,view,start)
+ if(['year','families','today'].includes(view))historyTools(context,view)
+ if(view==='games')game(context)
  if(view==='settings')settings(context,setMotion)
  if(view==='museum')museum(context)
  if(view==='fiction')alternate(context)

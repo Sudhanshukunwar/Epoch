@@ -257,3 +257,26 @@ dialog.wide #panel{padding:0 32px 25px}
 @media(max-height:530px){#timeline{top:-10px;height:48px}.tick b{top:21px}}
 
 @media(min-width:761px) and (max-width:1100px){.tick:nth-child(2) b{transform:translateX(-28%)}.tick:nth-last-child(2) b{transform:translateX(-72%)}}
+
+.desk{max-width:970px;margin:auto;overflow-wrap:anywhere}
+.identity,.myProfile,.deskList button{display:flex;gap:1.3rem;align-items:center;text-align:left}
+.identity h2{font-size:clamp(2rem,5vw,4rem);margin:.35em 0}
+.identity p{white-space:pre-line;margin:0 0 1rem}
+.portrait,.miniAvatar{display:grid;place-items:center;overflow:hidden;flex:none;width:112px;aspect-ratio:1;border:1px solid #c28e67;border-radius:50%;background:#32271f;color:#ffae84;font:3rem Georgia}
+.portrait img,.miniAvatar{width:100%;height:100%;object-fit:cover}
+.miniAvatar{width:31px;height:31px}
+.myProfile{gap:7px}.myProfile span{overflow:hidden;text-overflow:ellipsis}
+.desk label{display:grid;gap:.55em;margin:1rem 0}
+.desk input,.desk textarea{min-width:0;width:100%;font-size:16px}
+.metrics,.deskList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:1.5rem 0}
+.metrics>div,.deskList button{background:#ffffff06;border:1px solid #ffffff21;padding:14px}
+.metrics strong{display:block;font:2rem Georgia;color:#ffad87}
+.deskList button{gap:12px;width:100%;padding:8px;white-space:normal}
+.deskList img{width:56px;height:70px;object-fit:contain;background:#100f0d}
+.deskList small,.metrics small{display:block;margin-top:6px;font-size:.8rem;letter-spacing:0}
+.deskList button:hover,.favorite[aria-pressed=true]{border-color:coral}
+#log button{font-size:13px;color:#ffb390;padding:7px}
+@media(max-width:700px){.deskList{grid-template-columns:1fr}.identity{align-items:start;gap:14px}.portrait{width:68px}.metrics>div{padding:10px 6px}.metrics{gap:5px}.metrics strong{font-size:1.45rem}.miniAvatar+span{position:absolute;clip-path:inset(100%)}}
+
+#readLanguage{max-width:100%;background:#26221c;color:#fff5e2;padding:10px;font-size:16px;border:1px solid #665e51}.listenControls label:has(select){flex-wrap:wrap;max-width:100%}
+.historyTools ul{list-style:none;padding-left:clamp(10px,2vw,24px);border-left:1px solid #945d42}.historyTools li,.historyTools p{padding:7px 0;line-height:1.55}.historyTools summary,.historyTools a,.yearResult b{cursor:pointer;color:#ffad87}.historyTools .row{flex-wrap:wrap}.historyTools input,.historyTools select{font-size:16px;max-width:100%}

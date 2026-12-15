@@ -11,6 +11,14 @@ const random=()=>randomBytes(24).toString('hex')
 const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',wav:'audio/wav',webp:'image/webp'}
 
 const schema=`
+CREATE TABLE IF NOT EXISTS quiz_games(code TEXT PRIMARY KEY,host TEXT,category TEXT,rounds TEXT,created BIGINT,begins BIGINT);
+CREATE TABLE IF NOT EXISTS quiz_players(code TEXT,player TEXT,PRIMARY KEY(code,player));
+CREATE TABLE IF NOT EXISTS quiz_answers(code TEXT,player TEXT,turn INTEGER,points INTEGER,marked BIGINT,PRIMARY KEY(code,player,turn));
+CREATE TABLE IF NOT EXISTS reader_profiles(reader TEXT PRIMARY KEY,bio TEXT NOT NULL,photo TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reader_likes(reader TEXT,person INTEGER,PRIMARY KEY(reader,person));
+CREATE TABLE IF NOT EXISTS reader_days(reader TEXT,day TEXT,PRIMARY KEY(reader,day));
+CREATE TABLE IF NOT EXISTS post_actions(reader TEXT,post INTEGER,kind TEXT,PRIMARY KEY(reader,post,kind));
+CREATE TABLE IF NOT EXISTS hidden_posts(post INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS epoch_votes(topic INTEGER NOT NULL, voter TEXT NOT NULL, choice INTEGER NOT NULL, PRIMARY KEY(topic,voter));
 CREATE TABLE IF NOT EXISTS epoch_stamps(reader TEXT NOT NULL, story INTEGER NOT NULL, earned BIGINT NOT NULL, PRIMARY KEY(reader,story));
 CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,code TEXT NOT NULL);
@@ -62,10 +70,10 @@ export function createHandler(pool,assets=new Map()) {
     if(++limits.get(key).count>(path==='/api/auth'?12:40))return json({error:'Please wait a minute.'},429)
     if(req.body!==undefined){
      raw=Buffer.isBuffer(req.body)?req.body.toString():typeof req.body==='string'?req.body:JSON.stringify(req.body)
-     if(raw.length>8192)return json({error:'Request too large'},413)
+     if(raw.length>(path==='/api/profile'?96000:8192))return json({error:'Request too large'},413)
     }else{
     req.setEncoding('utf8')
-    for await(const chunk of req){raw+=chunk;if(raw.length>8192)return json({error:'Request too large'},413)}
+    for await(const chunk of req){raw+=chunk;if(raw.length>(path==='/api/profile'?96000:8192))return json({error:'Request too large'},413)}
     }
     try{JSON.parse(raw)}catch{return json({error:'Invalid JSON'},400)}
    }
@@ -107,7 +115,7 @@ export function createHandler(pool,assets=new Map()) {
     return json({recovery})
    }
    const user=(await q('SELECT name FROM sessions JOIN users USING(email) WHERE token=$1 AND expires>$2',[token,Date.now()])).rows[0]?.name||null
-   const out=await api(new Request(url,{headers:req.headers,method:req.method,body:raw||undefined}),db,user,true)
+   const out=await api(new Request(url,{headers:req.headers,method:req.method,body:raw||undefined}),db,user,true,!!user&&user===process.env.EPOCH_ADMIN)
    res.writeHead(out.status,Object.fromEntries(out.headers));res.end(await out.text())
   }catch(err){
    console.error('Request failed',err.code||err.name)
@@ -122,4 +130,5 @@ if(!process.env.VERCEL&&process.env.NODE_ENV!=='test'){
  await import('./score.mjs')
  makeServer(pool).listen(Number(process.env.PORT||10000),'0.0.0.0')
 }
+
 
