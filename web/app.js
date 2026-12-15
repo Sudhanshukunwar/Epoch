@@ -1,3 +1,4 @@
+import {previews} from './previews.js'
 import {settings,offlineButton,offlineIds,download} from './settings.js'
 import {hindi} from './hindi.js'
 import {museum,alternate} from './museum.js'
@@ -18,9 +19,9 @@ let filtered=stories,pos=4,folk=false,me={},saved=[],timer,notice,room,chapter=0
 const current=()=>filtered[pos], byId=id=>stories.find(s=>s.id===id)
 function toast(t){clearTimeout(notice);$('#toast').textContent=t;notice=setTimeout(()=>$('#toast').textContent='',2100)}
 function stop(){clearInterval(timer);version++}
-function show(html){dialog.classList.remove('wide');cancelTravel();toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
-dialog.onclose=()=>{stop();resumeAfterLogin=null;if(document.body.classList.contains('booting')&&wanted===null)go(pos)}
-dialog.onclick=e=>{if(e.target===dialog){cancelTravel();dialog.close()}}
+function show(html){dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
+dialog.onclose=()=>{stop();resumeAfterLogin=null;if(document.body.classList.contains('booting'))go(pos)}
+dialog.onclick=e=>{if(e.target===dialog){dialog.close()}}
 function marks(){$$('[data-do^="mark:"]').forEach(b=>{let on=saved.includes(b.dataset.do.split(':')[1]);b.classList.toggle('marked',on);b.setAttribute('aria-label',on?'Remove bookmark':'Bookmark story');b.setAttribute('aria-pressed',on)})}
 import {media} from './media.js'
 const pages=["Great_Pyramid_of_Giza", "Battle_of_the_Hydaspes", "Ashoka", "Assassination_of_Julius_Caesar", "Silk_Road", "Viking_Age", "Mohenjo-daro", "The_Buddha", "Hua_Mulan", "King_Arthur", "Genghis_Khan", "Mansa_Musa", "Gutenberg_Bible", "Zheng_He", "Taj_Mahal", "Storming_of_the_Bastille", "Partition_of_India", "Apollo_11", "Tikal", "Lascaux", "Baghdad", "Rani_of_Jhansi", "Meiji_Restoration", "Western_Front_(World_War_I)", "World_War_II", "Fall_of_the_Berlin_Wall", "Polynesian_navigation"]
@@ -68,38 +69,67 @@ function toggle(on){
  playing=on;play.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3l14 9-14 9z"/></svg>'
  play.title=on?'Pause animation':'Play animation';play.setAttribute('aria-label',on?'Pause animation':'Play animation')
 }
+// The range stays mounted throughout the gesture, including viewport changes.
+const rail=$id('ruler'),slider=$id('timeline'),ticks=$id('ticks')
+slider.max=stories.length-1
+let dragging=false,slideFrame=0
 function ruler(){
- if(innerWidth<=760){
-  const count=innerWidth<350?5:7,first=Math.max(0,Math.min(pos-Math.floor(count/2),stories.length-count))
-  $id('ruler').innerHTML=stories.slice(first,first+count).map((s,j)=>{
-   const i=first+j,label=i===pos||((!j||j===count-1)&&Math.abs(i-pos)>=2)
-   return '<button data-do="go:'+i+'" aria-label="'+esc(s.date+' '+s.title)+'" class="'+(pos===i?'here':'')+'" style="width:'+100/count+'%;left:'+(j+.5)*100/count+'%"><span>'+(label?s.date:'')+'</span></button>'
-  }).join('')
-  return
+ const count=stories.length-1
+ const gap=Math.max(2,Math.ceil(count*95/Math.max(250,innerWidth*.9)))
+ slider.value=pos
+ slider.setAttribute('aria-valuetext',stories[pos].date+' · '+stories[pos].title)
+ rail.style.setProperty('--at',pos/count*100+'%')
+ const labels=[pos]
+ for(const index of [0,count,...stories.map((_,i)=>i)]){
+  if(index%gap!==0&&index!==count)continue
+  if(labels.every(n=>Math.abs(n-index)>=gap))labels.push(index)
  }
- const m=innerWidth<680?8:innerWidth<1000?5:3
- $id('ruler').innerHTML=stories.map((s,i)=>'<button data-do="go:'+i+'" aria-label="'+s.date+' '+s.title+'" title="'+s.date+' · '+s.title+'" class="'+(pos===i?'here':'')+'" style="left:'+i/26*100+'%"><span>'+((i===pos||((i%m===0||i===26)&&Math.abs(i-pos)>=m*.75&&(i===26||26-i>=m*.75)))?s.date:'')+'</span></button>').join('')
+ ticks.innerHTML=stories.map((s,i)=>'<span class="tick'+(i===pos?' selected':'')+'" style="left:'+i/count*100+'%">'+(labels.includes(i)?'<b>'+esc(s.date)+'</b>':'')+'</span>').join('')
 }
-// Hold a small, decoded working set. Never put an incomplete scene on screen.
+function slide(){
+ slideFrame=0
+ const i=Number(slider.value)
+ if(pos!==i)paintScene(i)
+}
+function settle(){
+ if(!dragging&&!slideFrame&&pos===Number(slider.value))return
+ cancelAnimationFrame(slideFrame)
+ slide()
+ dragging=false
+ rail.classList.remove('scrubbing')
+ enhance(pos)
+}
+slider.addEventListener('pointerdown',()=>{
+ dragging=true;clearTimeout(warmTimer);toggle(false)
+ rail.classList.add('scrubbing')
+})
+slider.addEventListener('input',()=>{
+ if(!dragging){slide();enhance(pos);return}
+ if(!slideFrame)slideFrame=requestAnimationFrame(slide)
+})
+slider.addEventListener('change',settle)
+for(const type of ['pointerup','pointercancel','blur'])slider.addEventListener(type,()=>{
+ if(dragging)settle()
+})
+// Tiny local WebP copies make every stop usable before its full images arrive.
 const frames=new Map()
-let request=0,wanted=null,waiting,warmTimer
-const loadNotice=document.createElement('div')
-loadNotice.className='travelNotice'
-loadNotice.setAttribute('role','status')
-document.body.append(loadNotice)
+let warmTimer,revision=0,retryTimer
 const lean=()=>window.navigator?.connection?.saveData||localStorage.getItem('epoch:data')==='light'
+const canDecode=()=>!!window.Image?.prototype.decode
+const full=n=>'/'+n+'.webp'
+const frameURL=n=>!canDecode()||frames.get(n)?.decoded?full(n):previews[n]
 function cacheFrame(n,priority='high'){
- if(frames.has(n)){
-  const record=frames.get(n)
-  frames.delete(n);frames.set(n,record)
-  if(priority==='high')record.img.fetchPriority='high'
-  return record.ready
+ const hit=frames.get(n)
+ if(hit){
+  frames.delete(n);frames.set(n,hit)
+  if(priority==='high')hit.img.fetchPriority='high'
+  return hit.ready
  }
  const img=new window.Image()
  img.decoding='async';img.fetchPriority=priority
- img.src='/'+n+'.webp'
- const record={img}
- record.ready=img.decode().then(()=>img).catch(err=>{
+ const record={img,decoded:false}
+ img.src=full(n)
+ record.ready=img.decode().then(()=>{record.decoded=true;return img}).catch(err=>{
   if(frames.get(n)===record)frames.delete(n)
   throw err
  })
@@ -108,54 +138,58 @@ function cacheFrame(n,priority='high'){
  return record.ready
 }
 function warm(s){
- if(window.navigator.onLine===false||lean()||!window.Image?.prototype.decode||!s)return
- const k=+s.id*2
- Promise.all([cacheFrame(k,'low'),cacheFrame(k+1,'low')]).catch(()=>{})
+ if(dragging||window.navigator.onLine===false||lean()||!canDecode()||!s)return
+ cacheFrame(+s.id*2,'low').catch(()=>{})
 }
-function cancelTravel(){
- request++;wanted=null;clearTimeout(waiting);loadNotice.replaceChildren()
-}
-function travel(i,commit){
- cancelTravel();clearTimeout(warmTimer);toggle(false)
- const token=request
- i=(i+stories.length)%stories.length
- const s=stories[i],k=2*Number(s.id)
- wanted=i
- const finish=()=>{
-  if(request!==token)return
-  cancelTravel()
-  commit(i)
-  clearTimeout(warmTimer)
-  warmTimer=setTimeout(()=>warm(stories[(i+1)%stories.length]),650)
- }
- if(!window.Image?.prototype.decode){finish();return}
- const report=(msg,failed=false)=>{
-  if(token!==request)return
-  const root=dialog.open?dialog:document.body
-  root.append(loadNotice)
-  loadNotice.textContent=msg
-  const action=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;loadNotice.append(b)}
-  if(failed){
-   action('Retry',()=>{frames.delete(k);frames.delete(k+1);travel(i,commit)})
-   action('Library',()=>explore('settings'))
+function enhance(i){
+ clearTimeout(warmTimer)
+ clearTimeout(retryTimer)
+ const token=++revision,k=Number(stories[i].id)*2
+ if(!canDecode())return
+ const valid=()=>token===revision&&pos===i&&!dragging
+ const upgrade=async j=>{
+  const n=k+j
+  try{
+   await cacheFrame(n,j?'low':'high')
+   if(!valid())return
+   const art=$('.visual'),img=j?artifact.firstElementChild:painting
+   if(img.getAttribute('src')!==full(n))img.src=full(n)
+   if(art){
+    const picture=art.querySelectorAll('img')[j]
+    if(picture.getAttribute('src')!==full(n))picture.src=full(n)
+    if(+art.dataset.image===j)art.style.setProperty('--art','url("'+full(n)+'")')
+   }
+  }catch{
+   if(valid()&&window.navigator.onLine!==false){
+    clearTimeout(retryTimer)
+    retryTimer=setTimeout(()=>{if(valid())retry()},1100)
+   }
   }
-  if(painting.hasAttribute('src'))action('Cancel',cancelTravel)
  }
- waiting=setTimeout(()=>report('Loading '+s.title+'…'),220)
- let timeout
- const load=()=>Promise.all([cacheFrame(k),cacheFrame(k+1)])
- const ready=load().catch(err=>token===request?load():Promise.reject(err))
- Promise.race([ready,new Promise((_,reject)=>{timeout=setTimeout(reject,14000)})])
- .then(finish,()=>report('Artwork unavailable. Check your connection.',true))
- .finally(()=>clearTimeout(timeout))
+ let retries=0
+ function retry(){
+  if(retries++<2){upgrade(0);upgrade(1)}
+ }
+ upgrade(0);upgrade(1)
+ warmTimer=setTimeout(()=>{
+  if(!valid()||!frames.get(k)?.decoded)return
+  for(const delta of [-1,1])warm(stories[(i+delta+stories.length)%stories.length])
+ },400)
 }
-function stepBy(n){go((wanted??pos)+n)}
+window.addEventListener('online',()=>enhance(pos))
+function travel(i,commit){
+ clearTimeout(warmTimer)
+ i=(i+stories.length)%stories.length
+ commit(i)
+ enhance(i)
+}
+function stepBy(n){go(pos+n)}
 function go(i){travel(i,paintScene)}
 function paintScene(i){
  document.body.classList.remove('booting')
  pos=(i+stories.length)%stories.length;const s=current(),k=+s.id*2
- toggle(false);scrollTo(0,0);start=performance.now();p=0;lastCaption=-1
- painting.src='/'+k+'.webp';artifact.firstElementChild.src='/'+(k+1)+'.webp'
+ toggle(false);scrollTo(0,0);start=performance.now()-(dragging?1700:0);p=0;lastCaption=-1
+ painting.src=frameURL(k);artifact.firstElementChild.src=frameURL(k+1)
  painting.alt=media[k][0];artifact.firstElementChild.alt=media[k+1][0]
  $id('relief').hidden=true;$id('relief').style.display=k===2?'':'none'
  const heading=k===2?'Alexander <em>&amp; Porus</em>':s.title
@@ -167,20 +201,20 @@ function paintScene(i){
  $('#ending h2').textContent=direction[s.id][5]
  $('#ending .over').textContent=s.title+' · '+s.date
  document.title=s.title+' — Epoch'
- if(!reduce&&reader.hidden)$('#theater').animate([{opacity:.82},{opacity:1}],{duration:340})
+ if(!reduce&&reader.hidden&&!dragging)$('#theater').animate([{opacity:.82},{opacity:1}],{duration:340})
  musicUI(s.id);ruler();marks()
 }
-function resize(){canvas.width=innerWidth;canvas.height=innerHeight;ruler()}
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;if(!dragging)ruler()}
 window.onresize=resize
 window.onpointermove=e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
 for(const event of ['wheel','touchstart'])window.addEventListener(event,()=>toggle(false),{passive:true})
-window.onkeydown=e=>{if(dialog.open)return;if(!reader.hidden){if(e.key==='Escape')exitReader();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')stepBy(1);if(e.key==='ArrowLeft')stepBy(-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
+window.onkeydown=e=>{if(dialog.open||e.target===slider)return;if(!reader.hidden){if(e.key==='Escape')exitReader();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')stepBy(1);if(e.key==='ArrowLeft')stepBy(-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
 function tick(t){
  requestAnimationFrame(tick)
  const dt=Math.min(70,t-previous);previous=t
- if(dialog.open||document.hidden||wanted!==null)return; if(!reader.hidden){renderReading();return}
+ if(dialog.open||document.hidden)return; if(!reader.hidden){renderReading();return}
  if(playing){p=Math.min(1,p+dt/29000);scrollTo(0,p*max());if(p>=1)toggle(false)}
- else p+=(scrollY/Math.max(1,max())-p)*(reduce?1:1-Math.exp(-dt/105))
+ else p+=(scrollY/Math.max(1,max())-p)*(reduce?1:1-Math.exp(-dt/68))
  const s=current(),[point,shape,beat,subtitle,second]=direction[s.id],w=innerWidth,h=innerHeight,m=w<680
  const [x,y]=point.split(',').map(Number)
  dx+=(mx-dx)*.06;dy+=(my-dy)*.06
@@ -292,13 +326,12 @@ function library(only){
  $('.stories').innerHTML=matches.map(s=>{
  const v=savedPosition(s),mid=v>.02&&v<.985
  const match=q&&s.chapters.find(c=>normalize(c.join(' ')).includes(q))
- return '<div class=result><img loading=lazy src="/'+(+s.id*2)+'.webp" alt=""><div><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small><h3>'+s.title+'</h3><small>'+(match?'In “'+esc(match[0])+'” · ':'')+s.time+' min read · '+s.chapters.length+' chapters</small><div class=options>'+btn('full:'+s.id,mid?'Resume · '+Math.round(v*100)+'%':'Read full story','readLink')+btn('open:'+s.id,'Preview','')+'</div></div></div>'
+ return '<div class=result><img loading=lazy src="'+previews[+s.id*2]+'" alt=""><div><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small><h3>'+s.title+'</h3><small>'+(match?'In “'+esc(match[0])+'” · ':'')+s.time+' min read · '+s.chapters.length+' chapters</small><div class=options>'+btn('full:'+s.id,mid?'Resume · '+Math.round(v*100)+'%':'Read full story','readLink')+btn('open:'+s.id,'Preview','')+'</div></div></div>'
  }).join('')||'<p>'+(only&&!saved.length?'Save a story with its bookmark to find it here.':'No matches. Try another keyword or clear a filter.')+'</p>'
  }
  results();$$('#panel input,#panel select').forEach(el=>el.oninput=results)
 }
 function exitReader(clear=true){
- cancelTravel()
  if(reader.hidden)return
  savePosition();reader.hidden=true;document.body.classList.remove('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=false
@@ -328,7 +361,7 @@ function mountReader(s,link,i){
  '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('quiz:'+s.id,'Collect a stamp','primary')+btn('discuss','Discuss this story')+btn('chapter:0','Start over')+btn('download:'+s.id,'Download for offline reading')+btn('fullscreen','Fullscreen')+btn('explore:settings','Settings')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
  offlineButton(reader.querySelector('[data-do^="download:"]'),s.id)
  musicUI(s.id);sections=$$('.part');activeSection=-1;lastPaint=-1
- $$('.visual img').forEach((img,i)=>{img.src='/'+(id*2+i)+'.webp';img.alt=media[id*2+i][0].replaceAll('_',' ')})
+ $$('.visual img').forEach((img,i)=>{img.src=frameURL(id*2+i);img.alt=media[id*2+i][0].replaceAll('_',' ')})
  $('#jump').onchange=e=>jumpTo(+e.target.value)
  reader.scrollTop=resume?v*(reader.scrollHeight-reader.clientHeight):0
  marks();reader.focus({preventScroll:true});renderReading()
@@ -351,7 +384,7 @@ function renderReading(){
  if(i!==activeSection){
   if(activeSection<0){art.classList.add('fresh');setTimeout(()=>art.classList.remove('fresh'),100)}
   activeSection=i;$('#jump').selectedIndex=i;art.dataset.image=image
-  art.style.setProperty('--art','url("/'+(+s.id*2+image)+'.webp")')
+  art.style.setProperty('--art','url("'+frameURL(+s.id*2+image)+'")')
   const [file,artist]=media[+s.id*2+image]
   $('.artCredit').textContent='⊕  '+artist.split(' (')[0]+' · View artwork'
   art.classList.toggle('diagram',diagram)
@@ -373,7 +406,6 @@ let saveTimer
 reader.addEventListener('scroll',()=>{clearTimeout(saveTimer);saveTimer=setTimeout(savePosition,300)},{passive:true})
 window.addEventListener('pagehide',savePosition)
 function route(){
- cancelTravel()
  const s=stories.find(s=>location.hash==='#story/'+s.slug)
  if(s)documentary(s,false)
  else exitReader(false)
@@ -470,7 +502,7 @@ document.addEventListener('click',async e=>{
  case 'join':resumeAfterLogin=()=>chat(room);auth('login');break
  case 'finish':finishAuth();break
  case 'copykey':await navigator.clipboard.writeText(panel.querySelector('code').textContent);b.textContent='Copied';break
- case 'close':cancelTravel();dialog.close();break
+ case 'close':dialog.close();break
  case 'full':documentary(s||current());break
  case 'return':exitReader();break
  case 'inspect':inspect();break
@@ -549,10 +581,10 @@ history.scrollRestoration='manual';resize();if(window.navigator.onLine===false&&
 
 
 
-dialog.addEventListener('cancel',cancelTravel)
+
 document.addEventListener('pointerover',event=>{
  const target=event.target.closest?.('[data-do]')
- if(!target||event.pointerType==='touch'||target.contains(event.relatedTarget))return
+ if(dragging||!target||event.pointerType==='touch'||target.contains(event.relatedTarget))return
  const [key,id]=target.dataset.do.split(':')
  clearTimeout(warmTimer)
  warmTimer=setTimeout(()=>{
@@ -560,3 +592,4 @@ document.addEventListener('pointerover',event=>{
   if((key==='full'||key==='open')&&id)warm(byId(id))
  },120)
 })
+

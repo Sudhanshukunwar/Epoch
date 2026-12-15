@@ -1,5 +1,5 @@
 const shell='epoch-shell-v1',gallery='epoch-read-v1'
-const files=['/','/style.css','/index.html','/app.js','/activities.js','/archive.js','/atlas.js','/mapdata.js','/museum.js','/music.js','/notes.js','/documentaries.js','/stories.js','/media.js','/settings.js','/hindi.js','/epoch-192.png','/epoch-512.png','/icon.svg','/manifest.webmanifest']
+const files=['/','/style.css','/index.html','/app.js','/previews.js','/activities.js','/archive.js','/atlas.js','/mapdata.js','/museum.js','/music.js','/notes.js','/documentaries.js','/stories.js','/media.js','/settings.js','/hindi.js','/epoch-192.png','/epoch-512.png','/icon.svg','/manifest.webmanifest']
 self.addEventListener('install',e=>e.waitUntil(caches.open(shell).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',e=>{
@@ -18,3 +18,4 @@ self.addEventListener('fetch',e=>{
   })())
  }
 })
+
