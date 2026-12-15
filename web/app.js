@@ -5,7 +5,7 @@ import {previews} from './previews.js'
 import {settings} from './settings.js'
 import {hindi} from './hindi.js'
 import {museum,alternate} from './museum.js'
-import {archive} from './archive.js'
+import {archive,archiveMatches} from './archive.js'
 import {passport,quiz,poll} from './activities.js'
 import {atlas} from './atlas.js'
 import {notes} from './notes.js'
@@ -323,16 +323,18 @@ function savedPosition(s){try{return Math.min(1,Math.max(0,Number(localStorage.g
 function savePosition(){if(!reader.hidden)try{localStorage.setItem(progressKey(current()),String(reader.scrollTop/Math.max(1,reader.scrollHeight-reader.clientHeight)))}catch{}}
 let activeSection=-1,sections=[],lastPaint=-1
 function library(only){
- show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search by title, person, chapter or place. Sign in to read full stories.')+'</small><div class=row>'+btn('explore:lives','People & biographies')+btn('explore:today','On this day')+'</div><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
+ show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search documentaries, world history, people and folklore. Sign in to read full stories.')+'</small><div class=row>'+btn('explore:world','World history')+btn('explore:tales','Folklore')+btn('explore:lives','People & biographies')+btn('explore:today','On this day')+'</div><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
  function results(){
  const q=normalize($('#findStory').value),region=$('#region'),era=$('#era')
  const matches=stories.filter((s,i)=>(!only||saved.includes(s.id))&&(!region.selectedIndex||s.region===region.value||region.value==='Asia'&&s.region==='India'||s.legend===region.value)&&(!era.selectedIndex||era.selectedIndex===(i<9?1:i<18?2:i<19?3:4))&&q.split(' ').every(word=>s.search.includes(word))&&(!/[\u0900-\u097f]/.test($('#findStory').value)||JSON.stringify(hindi(s.id)).includes($('#findStory').value.trim())))
- $('#matches').textContent=matches.length+' '+(matches.length===1?'story':'stories')
+ const extra=only||(!q&&!region.selectedIndex&&!era.selectedIndex)?[]:archiveMatches(q,region.selectedIndex?region.value:'',era.selectedIndex?era.value:'',normalize)
+ const total=matches.length+extra.length
+ $('#matches').textContent=total+' '+(total===1?'story':'stories')
  $('.stories').innerHTML=matches.map(s=>{
  const v=savedPosition(s),mid=v>.02&&v<.985
  const match=q&&s.chapters.find(c=>normalize(c.join(' ')).includes(q))
  return '<div class=result><img loading=lazy src="'+previews[+s.id*2]+'" alt=""><div><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small><h3>'+s.title+'</h3><small>'+(match?'In “'+esc(match[0])+'” · ':'')+s.time+' min read · '+s.chapters.length+' chapters</small><div class=options>'+btn('full:'+s.id,mid?'Resume · '+Math.round(v*100)+'%':'Read full story','readLink')+btn('open:'+s.id,'Preview','')+'</div></div></div>'
- }).join('')||'<p>'+(only&&!saved.length?'Save a story with its bookmark to find it here.':'No matches. Try another keyword or clear a filter.')+'</p>'
+ }).join('')+extra.map(({name,date,img,action})=>'<div class=result>'+(img?'<img loading=lazy src="'+img+'" alt="">':'<span></span>')+'<div><small>'+esc(date)+'</small><h3>'+esc(name)+'</h3>'+btn(action,'Read story','readLink')+'</div></div>').join('')||'<p>'+(only&&!saved.length?'Save a story with its bookmark to find it here.':'No matches. Try another keyword or clear a filter.')+'</p>'
  }
  results();$$('#panel input,#panel select').forEach(el=>el.oninput=results)
 }
@@ -570,6 +572,7 @@ document.addEventListener('click',async e=>{
  case 'room':chat(rooms.find(r=>r.id===+id));break
  case 'login':case 'reset':case 'signup':auth(a);break
  case 'profile':dashboard(toolsForView(),account,chat);break
+ case 'worldItem':case 'talesItem':case 'livesItem':case 'mysteryItem':explore(a.slice(0,-4),+id);break
  case 'person':explore('lives',+id);break
  case 'logout':await api('auth',{mode:'logout'});clearReading();await account();dialog.close();break
  }}catch(err){error(err)}
@@ -578,14 +581,14 @@ document.addEventListener('click',async e=>{
 const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
 function toolsForView(){return {requireReading,panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
 function explore(view='atlas',start){
- const tabs={atlas:'Globe',eras:'Meanwhile',lives:'People',year:'Time machine',families:'Families',today:'On this day',games:'Quiz rooms',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
+ const tabs={atlas:'Globe',world:'World history',eras:'Meanwhile',lives:'People',year:'Time machine',families:'Families',today:'On this day',games:'Quiz rooms',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
  if(view==='sources')return credits()
  show('<div class=exploreTabs>'+Object.entries(tabs).map(([id,title])=>'<button data-do="explore:'+id+'" aria-pressed="'+(view===id)+'">'+title+'</button>').join('')+'</div>')
  dialog.classList.add('wide')
  const tab=panel.querySelector('[aria-pressed=true]')
  if(tab)tab.scrollIntoView?.({block:'nearest',inline:'center'})
  const context=toolsForView()
- if(['lives','tales','mystery'].includes(view))archive(context,view,start)
+ if(['world','lives','tales','mystery'].includes(view))archive(context,view,start)
  if(['year','families','today'].includes(view))historyTools(context,view)
  if(view==='games')game(context)
  if(view==='settings')settings(context,setMotion)

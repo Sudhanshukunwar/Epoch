@@ -280,3 +280,5 @@ dialog.wide #panel{padding:0 32px 25px}
 
 #readLanguage{max-width:100%;background:#26221c;color:#fff5e2;padding:10px;font-size:16px;border:1px solid #665e51}.listenControls label:has(select){flex-wrap:wrap;max-width:100%}
 .historyTools ul{list-style:none;padding-left:clamp(10px,2vw,24px);border-left:1px solid #945d42}.historyTools li,.historyTools p{padding:7px 0;line-height:1.55}.historyTools summary,.historyTools a,.yearResult b{cursor:pointer;color:#ffad87}.historyTools .row{flex-wrap:wrap}.historyTools input,.historyTools select{font-size:16px;max-width:100%}
+
+.archive>select{width:100%;margin-top:12px;font-size:16px}.essay figcaption{line-height:1.55}.archiveGrid button span{overflow-wrap:anywhere}.archiveGrid button{min-height:116px}.archiveGrid button img{height:auto;max-height:130px;align-self:center}
