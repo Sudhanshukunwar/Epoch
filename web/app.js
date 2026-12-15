@@ -1,5 +1,5 @@
 import {previews} from './previews.js'
-import {settings,offlineButton,offlineIds,download} from './settings.js'
+import {settings} from './settings.js'
 import {hindi} from './hindi.js'
 import {museum,alternate} from './museum.js'
 import {archive} from './archive.js'
@@ -19,8 +19,8 @@ let filtered=stories,pos=4,folk=false,me={},saved=[],timer,notice,room,chapter=0
 const current=()=>filtered[pos], byId=id=>stories.find(s=>s.id===id)
 function toast(t){clearTimeout(notice);$('#toast').textContent=t;notice=setTimeout(()=>$('#toast').textContent='',2100)}
 function stop(){clearInterval(timer);version++}
-function show(html){dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
-dialog.onclose=()=>{stop();resumeAfterLogin=null;if(document.body.classList.contains('booting'))go(pos)}
+function show(html){readRequest++;dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
+dialog.onclose=()=>{readRequest++;stop();readingTitle='';resumeAfterLogin=null;if(document.body.classList.contains('booting'))go(pos)}
 dialog.onclick=e=>{if(e.target===dialog){dialog.close()}}
 function marks(){$$('[data-do^="mark:"]').forEach(b=>{let on=saved.includes(b.dataset.do.split(':')[1]);b.classList.toggle('marked',on);b.setAttribute('aria-label',on?'Remove bookmark':'Bookmark story');b.setAttribute('aria-pressed',on)})}
 import {media} from './media.js'
@@ -184,7 +184,7 @@ function travel(i,commit){
  enhance(i)
 }
 function stepBy(n){go(pos+n)}
-function go(i){travel(i,paintScene)}
+function go(i){readRequest++;travel(i,paintScene)}
 function paintScene(i){
  document.body.classList.remove('booting')
  pos=(i+stories.length)%stories.length;const s=current(),k=+s.id*2
@@ -309,8 +309,9 @@ const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toL
 for(const s of stories){
  const [chapters,ref]=books[s.id]
  s.chapters=chapters;s.reference=ref
- s.time=Math.ceil((chapters.flat().join(' ')+' '+notes[s.id].join(' ')).split(/\s+/).length/180)
+ s.time=Math.ceil((books[s.id][2]+notes[s.id].join(' ').split(/\s+/).length)/180)
  s.search=normalize([s.title,s.date,s.region,s.place,s.a,s.b,s.legend,hindi(s.id).title,...notes[s.id],...chapters.flat()].join(' '))
+ s.publicIndex=s.search
  s.slug=normalize(s.title).replaceAll(' ','-')
 }
 const progressKey=s=>'epoch:reader:'+(localStorage.getItem('epoch:language')==='hi'?'hi:':'')+s.id
@@ -318,7 +319,7 @@ function savedPosition(s){try{return Math.min(1,Math.max(0,Number(localStorage.g
 function savePosition(){if(!reader.hidden)try{localStorage.setItem(progressKey(current()),String(reader.scrollTop/Math.max(1,reader.scrollHeight-reader.clientHeight)))}catch{}}
 let activeSection=-1,sections=[],lastPaint=-1
 function library(only){
- show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search all 27 documentaries by title, person, place or any word in the story.')+'</small><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
+ show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search by title, person, chapter or place. Sign in to read full stories.')+'</small><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
  function results(){
  const q=normalize($('#findStory').value),region=$('#region'),era=$('#era')
  const matches=stories.filter((s,i)=>(!only||saved.includes(s.id))&&(!region.selectedIndex||s.region===region.value||region.value==='Asia'&&s.region==='India'||s.legend===region.value)&&(!era.selectedIndex||era.selectedIndex===(i<9?1:i<18?2:i<19?3:4))&&q.split(' ').every(word=>s.search.includes(word))&&(!/[\u0900-\u097f]/.test($('#findStory').value)||JSON.stringify(hindi(s.id)).includes($('#findStory').value.trim())))
@@ -340,8 +341,41 @@ function exitReader(clear=true){
  scrollTo(0,0);p=0;start=performance.now()
  $('#longRead').focus({preventScroll:true})
 }
+let libraryData=null,readRequest=0,readingTitle=''
+function clearReading(){
+ libraryData=null
+ for(const s of stories){s.chapters=books[s.id][0];s.search=s.publicIndex}
+ if(!reader.hidden)exitReader()
+}
+async function requireReading(title,open){
+ const token=++readRequest
+ try{
+  const resp=await fetch(libraryData?'/api/me':'/api/library',{cache:'no-store'})
+  const data=await resp.json()
+  if(token!==readRequest)return
+  if(resp.status===401||(libraryData&&resp.ok&&!data.user)){
+   clearReading()
+   readingTitle=title
+   resumeAfterLogin=()=>requireReading(title,open)
+   auth('login')
+   return
+  }
+  if(!resp.ok)throw Error()
+  if(!libraryData){
+   libraryData=data
+   for(const s of stories){
+    s.chapters=data.books[s.id][0]
+    s.search=s.publicIndex+' '+normalize(s.chapters.flat().join(' '))
+   }
+  }
+  readingTitle=''
+  open(libraryData)
+ }catch{
+  if(token===readRequest)show('<h2>Unable to open story</h2><p>Check your internet connection and try again.</p>')
+ }
+}
 function documentary(s,link=true){
- travel(stories.indexOf(s),i=>mountReader(s,link,i))
+ requireReading(s.title,()=>travel(stories.indexOf(s),i=>mountReader(s,link,i)))
 }
 function mountReader(s,link,i){
  savePosition();dialog.close()
@@ -349,7 +383,7 @@ function mountReader(s,link,i){
  if(link&&location.hash!=='#story/'+s.slug)history.pushState(null,'','#story/'+s.slug)
  const next=stories[(pos+1)%stories.length]
  const hi=localStorage.getItem('epoch:language')==='hi'
- const text=hi?hindi(id):s
+ const text=hi?libraryData.hindi[id]:s
  const v=savedPosition(s),resume=v>.02&&v<.985
  reader.hidden=false;document.body.classList.add('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=true
@@ -358,8 +392,7 @@ function mountReader(s,link,i){
  '<div class=copy lang="'+(hi?'hi':'en')+'"><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+text.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+(hi?'हिन्दी सारांश':s.time+' min read')+' &nbsp; / &nbsp; '+text.chapters.length+(hi?' भाग':' chapters')+'</small><div class=listenControls>'+btn('language',hi?'Full English story':'हिन्दी सारांश')+btn('explore:atlas','Explore')+btn('know','Did you know?')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
  text.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>'+(hi?'भाग ':'Chapter ')+''+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
  (hi?'':'<section class=afterword><div class=over>Afterword · '+esc(notes[id][1])+'</div><h3>'+esc(notes[id][0])+'</h3><p>'+esc(notes[id][2])+'</p><p>'+esc(notes[id][3])+'</p><blockquote>'+esc(notes[id][4])+'</blockquote>'+btn('know:'+id,'Compare sources & vote')+'</section>')+
- '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('quiz:'+s.id,'Collect a stamp','primary')+btn('discuss','Discuss this story')+btn('chapter:0','Start over')+btn('download:'+s.id,'Download for offline reading')+btn('fullscreen','Fullscreen')+btn('explore:settings','Settings')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
- offlineButton(reader.querySelector('[data-do^="download:"]'),s.id)
+ '<div class=notes><div class=over>Explore the evidence</div><p>Open an image to see its full frame. Art made long after an event reflects the artist’s own time. The moving diagrams are illustrative.</p>'+btn('sources','Artwork & credits','outline')+'<a href="https://en.wikipedia.org/wiki/'+pages[id]+'" rel=noopener target=_blank>Historical background ↗</a>'+(s.reference?'<a href="'+esc(s.reference)+'" rel=noopener target=_blank>Further reading ↗</a>':'')+'<div class=row>'+btn('quiz:'+s.id,'Collect a stamp','primary')+btn('discuss','Discuss this story')+btn('chapter:0','Start over')+btn('fullscreen','Fullscreen')+btn('explore:settings','Settings')+'</div><small>Next in time</small>'+btn('full:'+next.id,next.title,'nextRead')+'</div></div></div>'
  musicUI(s.id);sections=$$('.part');activeSection=-1;lastPaint=-1
  $$('.visual img').forEach((img,i)=>{img.src=frameURL(id*2+i);img.alt=media[id*2+i][0].replaceAll('_',' ')})
  $('#jump').onchange=e=>jumpTo(+e.target.value)
@@ -407,7 +440,7 @@ reader.addEventListener('scroll',()=>{clearTimeout(saveTimer);saveTimer=setTimeo
 window.addEventListener('pagehide',savePosition)
 function route(){
  const s=stories.find(s=>location.hash==='#story/'+s.slug)
- if(s)documentary(s,false)
+ if(s){go(stories.indexOf(s));documentary(s,false)}
  else exitReader(false)
 }
 window.addEventListener('popstate',route)
@@ -432,7 +465,7 @@ function auth(mode){
  const signup=mode==='signup',reset=mode==='reset'
  const title=signup?'Sign up':reset?'Reset password':'Log in'
  const email=panel.querySelector('input[name=email]')?.value||''
- const note=reset?'Enter the recovery key you saved when you signed up or last reset your password. No email will be sent.':signup?'Choose a public display name. Save the recovery key you receive next to reset your password later.':'Sign in to create rooms and join discussions.'
+ const note=readingTitle&&!reset?'Log in or sign up free to read “'+esc(readingTitle)+'”. You’ll return here automatically.':reset?'Enter the recovery key you saved when you signed up or last reset your password. No email will be sent.':signup?'Choose a public display name. Save the recovery key you receive next to reset your password later.':'Sign in to create rooms and join discussions.'
  show('<h2>'+title+'</h2><small>'+note+'</small><form>'+
  (signup?'<label>Display name<input required name=name maxlength=32 autocomplete=nickname></label>':'')+
  '<label>Email<input required name=email type=email autocomplete=username maxlength=254 value="'+esc(email)+'"></label>'+
@@ -477,7 +510,6 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b)return
  const [a,id]=b.dataset.do.split(':'),s=byId(id)
  try{switch(a){
- case 'download':await download(b,id);break
  case 'language':{
   const section=activeSection
   savePosition()
@@ -524,12 +556,12 @@ document.addEventListener('click',async e=>{
  case 'room':chat(rooms.find(r=>r.id===+id));break
  case 'login':case 'reset':case 'signup':auth(a);break
  case 'profile':show('<h2>'+esc(me.user)+'</h2>'+(me.local?btn('logout','Log out'):'<a class=outline target=_top href="/signout-with-chatgpt?return_to=/">Log out of ChatGPT</a>'));break
- case 'logout':await api('auth',{mode:'logout'});await account();dialog.close();break
+ case 'logout':await api('auth',{mode:'logout'});clearReading();await account();dialog.close();break
  }}catch(err){error(err)}
 })
 
 const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
-function toolsForView(){return {panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
+function toolsForView(){return {requireReading,panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
 function explore(view='atlas'){
  const tabs={atlas:'Globe',eras:'Meanwhile',lives:'People',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
  if(view==='sources')return credits()
@@ -575,9 +607,7 @@ stage.addEventListener('touchend',e=>{
  if(Math.abs(dx)>58&&Math.abs(dx)>Math.abs(dy)*2)stepBy(dx<0?1:-1)
 },{passive:true})
 
-history.scrollRestoration='manual';resize();if(window.navigator.onLine===false&&!location.hash){
- offlineIds().then(ids=>ids.length?documentary(byId(ids[0])):explore('settings')).catch(()=>explore('settings'))
-}else if(!stories.some(s=>location.hash==='#story/'+s.slug))go(stories.findIndex(s=>s.id==='1'));else route();account().catch(e=>{if(window.navigator.onLine!==false)error(e);else{$('#account').innerHTML=btn('explore:settings','Offline','')}});requestAnimationFrame(tick)
+history.scrollRestoration='manual';resize();if(!stories.some(s=>location.hash==='#story/'+s.slug))go(stories.findIndex(s=>s.id==='1'));else route();account().catch(e=>{if(window.navigator.onLine!==false)error(e);else{$('#account').innerHTML=btn('explore:settings','Offline','')}});requestAnimationFrame(tick)
 
 
 

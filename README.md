@@ -21,6 +21,7 @@ The globe uses approximate positions, selected route waypoints and historical sn
 
 The English reader has five chapters and an afterword. Hindi is a condensed five-part retelling. The original soundtracks are modern compositions. Browser autoplay rules still apply. Change the soundtrack, motion or data settings from Explore.
 
-The service worker runs on HTTPS or localhost. Its offline cache stores the reader and artwork explicitly downloaded on this device. It excludes account, room, passport, vote and audio responses. Clear site storage to remove local data. Registered accounts store quiz stamps and one editable vote per topic in PostgreSQL. Polls and rooms refresh periodically while open.
+The service worker runs on HTTPS or localhost. Its offline cache stores the public interface. Full reading requires an online session. The /api/library endpoint checks authentication before serving the full text from outside web/. Repository access is separate from site authentication. It excludes account, room, passport, vote and audio responses. Clear site storage to remove local data. Registered accounts store quiz stamps and one editable vote per topic in PostgreSQL. Polls and rooms refresh periodically while open.
 
 Production runs node score.mjs before serving the web directory. The project generates the audio during build. Keep the server configuration and database URL private.
+
