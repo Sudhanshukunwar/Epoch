@@ -282,3 +282,21 @@ dialog.wide #panel{padding:0 32px 25px}
 .historyTools ul{list-style:none;padding-left:clamp(10px,2vw,24px);border-left:1px solid #945d42}.historyTools li,.historyTools p{padding:7px 0;line-height:1.55}.historyTools summary,.historyTools a,.yearResult b{cursor:pointer;color:#ffad87}.historyTools .row{flex-wrap:wrap}.historyTools input,.historyTools select{font-size:16px;max-width:100%}
 
 .archive>select{width:100%;margin-top:12px;font-size:16px}.essay figcaption{line-height:1.55}.archiveGrid button span{overflow-wrap:anywhere}.archiveGrid button{min-height:116px}.archiveGrid button img{height:auto;max-height:130px;align-self:center}
+
+#theater{perspective:none}
+#film{position:relative;height:var(--frame,100%);perspective:950px}
+#scene,#wash{height:calc(100% + var(--bleed,0px))}
+#scene{will-change:transform}
+#meter{width:100%;transform-origin:left;transform:scaleX(0)}
+#wash{background:linear-gradient(#060500c9,transparent 20%,transparent 52%,#080604ef 99%)}
+#veil,#dim{position:absolute;inset:0;opacity:0;will-change:opacity}
+#veil{background:linear-gradient(90deg,#050504,transparent 78%)}
+#dim{background:#0b0907}
+@media(max-width:679px){#veil{background:linear-gradient(0deg,#050504,transparent 78%)}}
+@media(pointer:coarse){
+ #theater:after{mix-blend-mode:normal;opacity:.045}
+ #artifact img{filter:none}
+ #title{top:max(105px,calc(var(--frame)*.21))}
+ #theater{touch-action:pan-y pinch-zoom}
+}
+@media(pointer:coarse) and (orientation:landscape){#title{top:17%}}

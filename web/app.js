@@ -67,7 +67,10 @@ function setMotion(value){
 setMotion(localStorage.getItem('epoch:motion'))
 const clamp=n=>Math.max(0,Math.min(1,n)),ease=n=>{n=clamp(n);return n*n*(3-2*n)}
 let p=0,playing=false,previous=0,mx=0,my=0,dx=0,dy=0,start=0,lastMode='',lastCaption=-1
-const max=()=>document.documentElement.scrollHeight-innerHeight
+let frameWidth=0,frameHeight=0,scrollRange=1
+const max=()=>scrollRange
+const touchScreen=matchMedia('(pointer:coarse)')
+const veil=$id('veil'),dim=$id('dim'),meter=$id('meter')
 function toggle(on){
  playing=on;play.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3l14 9-14 9z"/></svg>'
  play.title=on?'Pause animation':'Play animation';play.setAttribute('aria-label',on?'Pause animation':'Play animation')
@@ -207,27 +210,45 @@ function paintScene(i){
  if(!reduce&&reader.hidden&&!dragging)$('#theater').animate([{opacity:.82},{opacity:1}],{duration:340})
  musicUI(s.id);ruler();marks()
 }
-function resize(){canvas.width=innerWidth;canvas.height=innerHeight;if(!dragging)ruler()}
+// Browser controls can slide in and out many times during one swipe.
+// Keep the artwork, projection, canvas and scroll distance in one coordinate system.
+function resize(){
+ const w=innerWidth,h=innerHeight,mobile=touchScreen.matches
+ if(mobile&&w===frameWidth&&Math.abs(h-frameHeight)<=Math.min(144,frameHeight*.24))return
+ const widthChanged=w!==frameWidth
+ frameWidth=w;frameHeight=h
+ const extra=mobile?Math.min(144,h*.24):0
+ stage.style.setProperty('--frame',h+'px')
+ stage.style.setProperty('--bleed',extra+'px')
+ scrollRange=Math.max(1,$('main').offsetHeight-h-extra)
+ if(canvas.width!==w)canvas.width=w
+ if(canvas.height!==h)canvas.height=h
+ if(widthChanged&&!dragging)ruler()
+}
 window.onresize=resize
-window.onpointermove=e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
-for(const event of ['wheel','touchstart'])window.addEventListener(event,()=>toggle(false),{passive:true})
+window.onpointermove=e=>{if(e.pointerType!=='mouse')return;mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
+for(const event of ['wheel','touchstart'])window.addEventListener(event,()=>{if(playing)toggle(false)},{passive:true})
 window.onkeydown=e=>{if(dialog.open||e.target===slider)return;if(!reader.hidden){if(e.key==='Escape')exitReader();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')stepBy(1);if(e.key==='ArrowLeft')stepBy(-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
 function tick(t){
  requestAnimationFrame(tick)
- const dt=Math.min(70,t-previous);previous=t
+ const dt=Math.max(0,Math.min(40,t-previous));previous=t
  if(dialog.open||document.hidden)return; if(!reader.hidden){renderReading();return}
  if(playing){p=Math.min(1,p+dt/29000);scrollTo(0,p*max());if(p>=1)toggle(false)}
- else p+=(scrollY/Math.max(1,max())-p)*(reduce?1:1-Math.exp(-dt/68))
- const s=current(),[point,shape,beat,subtitle,second]=direction[s.id],w=innerWidth,h=innerHeight,m=w<680
+ else {
+  const target=clamp(scrollY/max())
+  p=reduce||Math.abs(target-p)<.00005?target:p+(target-p)*(1-Math.exp(-dt/62))
+ }
+ const s=current(),[point,shape,beat,subtitle,second]=direction[s.id],w=frameWidth,h=frameHeight,m=w<680
  const [x,y]=point.split(',').map(Number)
  dx+=(mx-dx)*.06;dy+=(my-dy)*.06
  const move=reduce?0:1,zoom=ease((p-.04)/.43),turn=ease((p-.39)/.22),out=ease((p-.77)/.18),intro=reduce?1:ease((t-start)/1700)
- const scale=1+move*(.052*(1-intro)+.39*zoom+.14*turn+.008*Math.sin(t*.00045))
+ const scale=1+move*(.052*(1-intro)+.39*zoom+.14*turn+(touchScreen.matches?0:.008*Math.sin(t*.00045)))
  scene.style.transform='translate3d('+((50-x)*zoom*.65+dx*.65)*move+'%,'+((46-y)*zoom*.42+dy*.65)*move+'%,0) scale('+scale+')'
  title.style.transform='translateY('+((1-intro)*18-p*185)*move+'%) scale('+(1+move*p*.8)+')'
  title.style.opacity=1-ease((p-.025)/.13)
  $id('relief').style.opacity=1-ease(p/.2)
- $id('wash').style.background='linear-gradient(#060500c9,transparent 20%,transparent 52%,#080604ef 99%),linear-gradient('+(m?'0':'90')+'deg,rgba(5,5,4,'+(.13+.81*ease(p/.18))+'),transparent 78%),rgba(11,9,7,'+(.83*turn-.28*out)+')'
+ veil.style.opacity=.13+.81*ease(p/.18)
+ dim.style.opacity=.83*turn-.28*out
  const a=ease((p-.12)/.085)*(1-ease((p-.406)/.095)),b=ease((p-.48)/.1)*(1-ease((p-.76)/.1))
  const ix=p<.48?0:1
  if(lastCaption!==ix){$('#caption .over').textContent=ix?subtitle:s.place+' · '+s.date;$('#caption p').textContent=ix?second:beat;lastCaption=ix}
@@ -239,14 +260,14 @@ function tick(t){
  end.style.opacity=out;end.style.pointerEvents=out>.7?'auto':'none';end.inert=out<.7
  $('#longRead').hidden=p>.1;const mode=p<.1?'Scroll to enter':p>.91?'Replay':'Continue'
  if(mode!==lastMode){cue.innerHTML=mode+icon('down');lastMode=mode}
- $id('meter').style.width=p*100+'%'
+ meter.style.transform='scaleX('+p+')'
  draw(shape,reduce?0:t/1000,w,h,clamp((p-.16)/.29),ease((p-.16)/.12)*(1-ease((p-.52)/.12)),s.id)
 }
 function draw(shape,t,w,h,u,alpha,id,g=canvas.getContext("2d")){
  g.clearRect(0,0,w,h)
  const mobile=w<680
  g.save()
- for(let i=0;i<85;i++){
+ for(let i=0;i<(mobile?32:85);i++){
  const k=(i*47%97)/97
  g.fillStyle='rgba(255,221,160,'+(.1+k*.43)+')'
  g.beginPath();g.arc(((i*.617+t*.003)%1)*w,((i*.377+10000-t*.016*(.4+k))%1)*h,.25+k*1.17,0,7);g.fill()
@@ -620,6 +641,12 @@ const stage=$('#theater')
 stage.addEventListener('touchstart',e=>{
  touch=e.touches.length===1&&!e.target.closest('button')?e.touches[0]:null
 },{passive:true})
+stage.addEventListener('touchcancel',()=>{touch=null},{passive:true})
+stage.addEventListener('touchmove',e=>{
+ if(!touch)return
+ const finger=e.touches[0]
+ if(e.touches.length!==1||Math.abs(finger.clientY-touch.clientY)>Math.max(12,Math.abs(finger.clientX-touch.clientX)))touch=null
+},{passive:true})
 stage.addEventListener('touchend',e=>{
  if(!touch)return
  const end=e.changedTouches[0],dx=end.clientX-touch.clientX,dy=end.clientY-touch.clientY
@@ -642,4 +669,3 @@ document.addEventListener('pointerover',event=>{
   if((key==='full'||key==='open')&&id)warm(byId(id))
  },120)
 })
-
