@@ -15,10 +15,10 @@ async function compress(file){
  image.close()
  return canvas.toDataURL('image/jpeg',.82)
 }
-export function dashboard({api,me,btn,show,esc,panel,stories,byId,saved,savedPosition},refresh,chat){
+export function dashboard({api,me,btn,show,esc,panel,stories,byId,saved,savedPosition},refresh,chat,returnTop=0){
  const avatar=photo=>photo?'<img src="'+esc(photo)+'" alt="Profile picture">':esc(Array.from(me.user)[0].toUpperCase())
  let photo=me.profile?.photo||''
- show('<section class=desk><div class=identity><div class=portrait>'+avatar(photo)+'</div><div><small>PERSONAL ARCHIVE</small><h2>'+esc(me.user)+'</h2><p>'+esc(me.profile?.bio||'Add a portrait and a short introduction.')+'</p><button class=outline id=editProfile>Edit profile</button></div></div><div id=stats aria-live=polite>Opening your archive…</div><div class=row>'+btn('explore:lives','Find people')+btn('saved','Bookmarks')+btn('explore:passport','Passport')+btn('explore:settings','Settings')+btn('logout','Log out')+'</div></section>')
+ show('<section class="desk dashboard"><div class=identity><div class=portrait>'+avatar(photo)+'</div><div><small>PERSONAL ARCHIVE</small><h2>'+esc(me.user)+'</h2><p>'+esc(me.profile?.bio||'Add a portrait and a short introduction.')+'</p><button class=outline id=editProfile>Edit profile</button></div></div><div id=stats aria-live=polite><div class=loadingStats role=status>Loading your reading progress…</div></div><div class=row>'+btn('explore:lives','Find people')+btn('saved','Bookmarks')+btn('explore:passport','Passport')+btn('explore:settings','Settings')+btn('logout','Log out')+'</div></section>')
  panel.closest('dialog').classList.add('wide')
  const stats=panel.querySelector('#stats')
  panel.querySelector('#editProfile').onclick=()=>{
@@ -39,7 +39,7 @@ export function dashboard({api,me,btn,show,esc,panel,stories,byId,saved,savedPos
   }
  }
  const list=(title,rows)=>rows.length?'<h3>'+title+'</h3><div class=deskList>'+rows.join('')+'</div>':''
- const card=(label,caption,image,attr)=>'<button '+attr+'>'+(image?'<img alt="" loading=lazy src="'+image+'">':'')+'<span>'+esc(label)+'<small>'+esc(caption)+'</small></span></button>'
+ const card=(label,caption,image,attr)=>'<button '+attr+'>'+(image?'<img alt="" loading=lazy src="'+image+'">':'<span class=roomGlyph aria-hidden=true>↗</span>')+'<span>'+esc(label)+'<small>'+esc(caption)+'</small></span></button>'
  const story=s=>card(s.title,savedPosition(s)?Math.round(savedPosition(s)*100)+'% read':s.date,'/'+(2*s.id)+'.webp','data-do="full:'+s.id+'"')
  Promise.all([api('dashboard'),api('passport'),me.admin?api('reports'):[]]).then(([data,stamps,reports])=>{
   if(!stats.isConnected)return
@@ -48,12 +48,13 @@ export function dashboard({api,me,btn,show,esc,panel,stories,byId,saved,savedPos
   let streak=0,day=Date.parse(today)-(data.days.includes(today)?0:86400000)
   while(data.days.includes(new Date(day).toISOString().slice(0,10))){day-=86400000;streak++}
   const picks=stories.filter(s=>!history.includes(s)).sort((a,b)=>Number(b.region===history[0]?.region)-Number(a.region===history[0]?.region)).slice(0,3)
-  stats.innerHTML='<div class=metrics>'+[[streak,'Day streak · UTC'],[stamps.length+'/'+stories.length,'Quiz stamps'],[saved.length,'Bookmarks']].map(([n,t])=>'<div><strong>'+n+'</strong><small>'+t+'</small></div>').join('')+'</div>'+
+  stats.innerHTML='<div class=metrics>'+[[streak,'Day streak'],[stamps.length+'/'+stories.length,'Quiz stamps'],[saved.length,'Bookmarks']].map(([n,t])=>'<div><strong>'+n+'</strong><small>'+t+'</small></div>').join('')+'</div>'+
    list('Recent on this device',history.map(story))+
    list('Favourite people',me.likes.filter(i=>people[i]).map(i=>card(people[i][0],people[i][1],picture(people[i][2]),'data-do="person:'+i+'"')))+
    list('Your discussions',data.rooms.map((r,i)=>card(r.title,r.story,'','data-roomindex="'+i+'"')))+
    list('Explore next',picks.map(story))+
    list('Reported messages · select to hide',reports.map(m=>card(m.body,m.author+' · '+m.reports+' reports','','data-hide="'+m.id+'"')))
+  if(returnTop)panel.closest('dialog').scrollTop=returnTop
   stats.querySelectorAll('[data-roomindex]').forEach(b=>b.onclick=()=>chat(data.rooms[b.dataset.roomindex]))
   stats.querySelectorAll('[data-hide]').forEach(b=>b.onclick=async()=>{if(confirm('Hide this message from the room?')){await api('post',{id:+b.dataset.hide,choice:'hide'});b.remove()}})
  }).catch(()=>{stats.textContent='Could not load your reading activity. Reopen your dashboard to retry.'})

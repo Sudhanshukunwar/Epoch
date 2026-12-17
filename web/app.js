@@ -22,8 +22,46 @@ let filtered=stories,pos=4,folk=false,me={},saved=[],timer,notice,room,chapter=0
 const current=()=>filtered[pos], byId=id=>stories.find(s=>s.id===id)
 function toast(t){clearTimeout(notice);$('#toast').textContent=t;notice=setTimeout(()=>$('#toast').textContent='',2100)}
 function stop(){clearInterval(timer);version++}
-function show(html){readRequest++;dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
-dialog.onclose=()=>{readRequest++;stop();readingTitle='';resumeAfterLogin=null;if(document.body.classList.contains('booting'))go(pos)}
+const trail=[]
+let readerTrail=[],reopen=null,restoring=false
+const backButton=$('#panelBack')
+function snapshot(){
+ const nodes=[...panel.childNodes]
+ return {nodes:reopen?[]:nodes,wide:dialog.classList.contains('wide'),top:dialog.scrollTop,reopen,auth:!!panel.querySelector("input[type=password]")}
+}
+function rememberPanel(){
+ if(!dialog.open||restoring||panel.querySelector('code,#saveProfile')||(me.user&&panel.querySelector('input[type=password]')))return
+ trail.push(snapshot())
+ if(trail.length>16)trail.shift()
+}
+function restorePanel(){
+ const page=trail.pop()
+ if(!page){dialog.close();return}
+ stop();readRequest++;reopen=null
+ restoring=true
+ try{
+  if(!page.auth){resumeAfterLogin=null;readingTitle=''}
+  if(page.reopen)page.reopen(page.top)
+  else{
+   dialog.classList.toggle('wide',page.wide)
+   panel.replaceChildren(...page.nodes)
+   if(!dialog.open)dialog.showModal()
+  }
+ }finally{restoring=false}
+ dialog.scrollTop=page.top
+ backButton.focus({preventScroll:true})
+}
+backButton.onclick=()=>{
+ const shelf=panel.querySelector('.backShelf:not([hidden])')
+ if(shelf){shelf.click();return}
+ restorePanel()
+}
+function returnFromReader(){
+ exitReader()
+ if(readerTrail.length){trail.splice(0,trail.length,...readerTrail);readerTrail=[];restorePanel()}
+}
+function show(html){rememberPanel();reopen=null;readRequest++;dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
+dialog.onclose=()=>{if(dialog.open)return;trail.length=0;reopen=null;readRequest++;stop();readingTitle='';resumeAfterLogin=null;if(document.body.classList.contains('booting'))go(pos)}
 dialog.onclick=e=>{if(e.target===dialog){dialog.close()}}
 function marks(){$$('[data-do^="mark:"]').forEach(b=>{let on=saved.includes(b.dataset.do.split(':')[1]);b.classList.toggle('marked',on);b.setAttribute('aria-label',on?'Remove bookmark':'Bookmark story');b.setAttribute('aria-pressed',on)})}
 import {media} from './media.js'
@@ -228,7 +266,7 @@ function resize(){
 window.onresize=resize
 window.onpointermove=e=>{if(e.pointerType!=='mouse')return;mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
 for(const event of ['wheel','touchstart'])window.addEventListener(event,()=>{if(playing)toggle(false)},{passive:true})
-window.onkeydown=e=>{if(dialog.open||e.target===slider)return;if(!reader.hidden){if(e.key==='Escape')exitReader();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')stepBy(1);if(e.key==='ArrowLeft')stepBy(-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
+window.onkeydown=e=>{if(dialog.open||e.target===slider)return;if(!reader.hidden){if(e.key==='Escape')returnFromReader();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')stepBy(1);if(e.key==='ArrowLeft')stepBy(-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
 function tick(t){
  requestAnimationFrame(tick)
  const dt=Math.max(0,Math.min(40,t-previous));previous=t
@@ -370,6 +408,7 @@ function exitReader(clear=true){
 }
 let libraryData=null,readRequest=0,readingTitle=''
 function clearReading(){
+ readerTrail=[];trail.length=0;
  libraryData=null
  for(const s of stories){s.chapters=books[s.id][0];s.search=s.publicIndex}
  if(!reader.hidden)exitReader()
@@ -381,7 +420,7 @@ async function requireReading(title,open){
   const data=await resp.json()
   if(token!==readRequest)return
   if(resp.status===401||(libraryData&&resp.ok&&!data.user)){
-   clearReading()
+   if(me.user)expireSession()
    readingTitle=title
    resumeAfterLogin=()=>requireReading(title,open)
    auth('login')
@@ -405,6 +444,10 @@ function documentary(s,link=true){
  requireReading(s.title,()=>travel(stories.indexOf(s),i=>mountReader(s,link,i)))
 }
 function mountReader(s,link,i){
+ if(dialog.open){
+  rememberPanel()
+  readerTrail=trail.splice(0)
+ }else if(reader.hidden)readerTrail=[]
  savePosition();dialog.close()
  paintScene(i);const id=+s.id
  if(link&&location.hash!=='#story/'+s.slug)history.pushState(null,'','#story/'+s.slug)
@@ -417,7 +460,7 @@ function mountReader(s,link,i){
  api('activity',{}).catch(()=>{})
  reader.hidden=false;document.body.classList.add('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=true
- reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+'Preview','')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+text.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+text.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
+ reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+(readerTrail.length?'Back':'Preview'),'')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+text.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+text.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
  '<div class=readingGrid><div class=visual><img alt=""><img alt=""><canvas aria-hidden=true></canvas><button class=artCredit data-do=inspect></button></div>'+
  '<div class=copy lang="'+lang+'"><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+text.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+(hi?summary:s.time+' min read')+' &nbsp; / &nbsp; '+text.chapters.length+units+'</small><div class=listenControls>'+'<label>Language <select id=readLanguage><option value=en>English · Full story</option><option value=hi>हिन्दी · सारांश</option><option value=es>Español · Resumen</option><option value=fr>Français · Résumé</option></select></label>'+btn('explore:atlas','Explore')+btn('know','Did you know?')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
  text.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>'+unit+''+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
@@ -480,7 +523,7 @@ window.addEventListener('pagehide',savePosition)
 function route(){
  const s=stories.find(s=>location.hash==='#story/'+s.slug)
  if(s){go(stories.indexOf(s));documentary(s,false)}
- else exitReader(false)
+ else if(readerTrail.length)returnFromReader();else exitReader(false)
 }
 window.addEventListener('popstate',route)
 
@@ -488,13 +531,32 @@ async function api(path,data){
  const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
  const out=await res.json();if(out.error)throw Error(out.error);return out
 }
+let expiryTimer,expiresAt=0
+function expireSession(){
+ if(!me.user)return
+ clearTimeout(expiryTimer);expiresAt=0;readerTrail=[];trail.length=0
+ readRequest++;stop();clearReading();dialog.close();panel.replaceChildren()
+ me={user:null,local:true};saved=[];marks()
+ $('#account').innerHTML=btn('login','Log in','')+btn('signup','Sign up','primary')
+ toast('Your session ended. Log in to continue.')
+}
+function checkExpiry(){
+ if(expiresAt&&Date.now()>=expiresAt)expireSession()
+}
+document.addEventListener('visibilitychange',checkExpiry)
+window.addEventListener('pageshow',checkExpiry)
 async function account(){
+ const requested=Date.now()
  me=await api('me')
+ clearTimeout(expiryTimer)
+ expiresAt=me.user&&Number.isFinite(me.remainingMs)?requested+me.remainingMs:0
+ if(expiresAt)expiryTimer=setTimeout(expireSession,Math.max(0,expiresAt-Date.now()))
  $('#account').innerHTML=me.user?btn('profile',(me.profile?.photo?'<img class=miniAvatar alt="" src="'+esc(me.profile.photo)+'">':'')+'<span>'+esc(me.user)+'</span>','myProfile'):btn('login','Log in','')+btn('signup','Sign up','primary')
  saved=JSON.parse(localStorage.getItem('epoch:'+(me.user||''))||'[]');marks()
 }
 let resumeAfterLogin=null
 function finishAuth(){
+ while(trail.at(-1)?.auth)trail.pop()
  const resume=resumeAfterLogin
  resumeAfterLogin=null
  if(resume)resume()
@@ -512,6 +574,7 @@ function auth(mode){
  '<label>'+(reset?'New password':'Password')+'<input required name=password type=password minlength=8 maxlength=256 placeholder="At least 8 characters" autocomplete="'+(signup||reset?'new-password':'current-password')+'"></label>'+
  '<button class=primary>'+title+'</button></form><div class=row>'+
  (mode==='login'?btn('reset','Forgot password?','')+btn('signup','Sign up',''):btn('login','Log in',''))+'</div>')
+ reopen=()=>auth(mode)
  submit(async data=>{
   const result=await api('auth',{mode,...data})
   if(result.recovery){
@@ -527,6 +590,7 @@ let rooms=[]
 async function directory(s){
  story=s
  show('<h2>Discussion rooms</h2>'+(s?'<p>'+s.title+'</p>':'')+btn('create','+ Create room','primary')+'<div class=list>Loading…</div>')
+ reopen=()=>directory(s)
  const v=version
  try{rooms=await api('rooms')}catch(err){if(v===version){$('.list').textContent='';error(err)}return}if(v!==version)return
  $('.list').innerHTML=rooms.filter(r=>!s||r.story===s.title).map(r=>btn('room:'+r.id,'<span>'+esc(r.title)+'<br><small>'+esc(r.story)+' · '+r.total+' messages</small></span>','')).join('')||'<p>No rooms yet. Start the first conversation.</p>'
@@ -540,6 +604,7 @@ function create(){
 function chat(r){
  room=r
  show('<small>'+esc(r.story)+' · Hosted by '+esc(r.owner)+'</small><h2>'+esc(r.title)+'</h2><div id=log></div>'+(me.user?'<form><textarea required name=body maxlength=1000 placeholder="Write a message"></textarea><button class=primary>Send</button></form>':btn('join','Log in to join'))+'<div class=row>'+btn('rooms','All rooms')+'</div>')
+ reopen=()=>chat(r)
  const v=version;let last=-1
  async function poll(){const msgs=await api('chat?id='+r.id);if(v!==version||last===JSON.stringify(msgs))return;last=JSON.stringify(msgs);const log=$('#log'),follow=!log.children.length||log.scrollHeight-log.clientHeight-log.scrollTop<60;log.innerHTML=msgs.map(m=>'<p><small>'+esc(m.author)+' · '+new Date(m.created).toLocaleString()+'</small><br>'+esc(m.body)+(me.user?'<br><button data-post="'+m.id+'" value=like>↑ '+m.likes+'</button> <button data-post="'+m.id+'" value=reply>Reply</button> <button data-post="'+m.id+'" value=report>Report</button>':'')+'</p>').join('')||'<p>Start the conversation.</p>';log.querySelectorAll('[data-post]').forEach(b=>b.onclick=async()=>{
  const id=+b.dataset.post
@@ -573,7 +638,7 @@ document.addEventListener('click',async e=>{
  case 'copykey':await navigator.clipboard.writeText(panel.querySelector('code').textContent);b.textContent='Copied';break
  case 'close':dialog.close();break
  case 'full':documentary(s||current());break
- case 'return':exitReader();break
+ case 'return':returnFromReader();break
  case 'inspect':inspect();break
  case 'chapter':jumpTo(+id);break
  case 'open':travel(stories.indexOf(s),i=>{exitReader();dialog.close();paintScene(i)});break
@@ -592,7 +657,11 @@ document.addEventListener('click',async e=>{
  case 'create':create();break
  case 'room':chat(rooms.find(r=>r.id===+id));break
  case 'login':case 'reset':case 'signup':auth(a);break
- case 'profile':dashboard(toolsForView(),account,chat);break
+ case 'profile':{
+  if(panel.querySelector('#saveProfile'))trail.pop()
+  const profile=(top=0)=>{dashboard(toolsForView(),account,chat,top);reopen=profile}
+  profile();break
+ }
  case 'worldItem':case 'talesItem':case 'livesItem':case 'mysteryItem':explore(a.slice(0,-4),+id);break
  case 'person':explore('lives',+id);break
  case 'logout':await api('auth',{mode:'logout'});clearReading();await account();dialog.close();break
@@ -606,17 +675,24 @@ function explore(view='atlas',start){
  if(view==='sources')return credits()
  show('<div class=exploreTabs>'+Object.entries(tabs).map(([id,title])=>'<button data-do="explore:'+id+'" aria-pressed="'+(view===id)+'">'+title+'</button>').join('')+'</div>')
  dialog.classList.add('wide')
+ const strip=panel.querySelector('.exploreTabs')
+ const edges=()=>{
+  strip.classList.toggle('before',strip.scrollLeft>1)
+  strip.classList.toggle('after',strip.scrollLeft+strip.clientWidth<strip.scrollWidth-1)
+ }
+ strip.onscroll=edges
+ requestAnimationFrame(edges)
  const tab=panel.querySelector('[aria-pressed=true]')
  if(tab)tab.scrollIntoView?.({block:'nearest',inline:'center'})
  const context=toolsForView()
  if(['world','lives','tales','mystery'].includes(view))archive(context,view,start)
  if(['year','families','today'].includes(view))historyTools(context,view)
- if(view==='games')game(context)
+ if(view==='games'){game(context);reopen=()=>explore(view)}
  if(view==='settings')settings(context,setMotion)
  if(view==='museum')museum(context)
  if(view==='fiction')alternate(context)
  if(view==='passport')passport(context)
- if(view==='atlas'||view==='eras')atlas(context,view==='eras')
+ if(view==='atlas'||view==='eras'){atlas(context,view==='eras');reopen=()=>explore(view)}
 }
 function discovery(s){
  const [title,kind,claim,evidence,question]=notes[s.id]
@@ -628,6 +704,7 @@ function discovery(s){
  '<p>'+esc(claim)+'</p><h3>What the evidence tells us</h3><p>'+esc(evidence)+'</p><div class=references>'+links.map(([name,url])=>'<a target="_blank" rel="noopener" href="'+esc(url)+'">'+name+' ↗</a>').join('')+'</div>'+
  '<blockquote>'+esc(question)+'</blockquote><div class=poll></div><div class=row>'+btn('discuss:'+s.id,'Discuss in rooms','primary')+btn('full:'+s.id,'Read full story')+'</div>'+
  '<div class=row>'+btn('allFacts','All topics','')+btn('know:'+next.id,'Next topic →','')+'</div></article>')
+ reopen=()=>discovery(s)
  timer=setInterval(poll(toolsForView(),s,()=>{resumeAfterLogin=()=>discovery(s);auth('login')}),12000)
 }
 function topics(){

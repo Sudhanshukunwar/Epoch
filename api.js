@@ -1,6 +1,6 @@
 import {books} from './private-books.js'
 import {shelves,hindi,es,fr} from './private-extras.js'
-export async function api(req,db,user,local=false,admin=false){
+export async function api(req,db,user,local=false,admin=false,deadline=0){
  const url=new URL(req.url),path=url.pathname
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
  const fail=error=>reply({error},400)
@@ -19,7 +19,7 @@ export async function api(req,db,user,local=false,admin=false){
   return reply({books,shelves,es,fr,hindi:Array.from({length:27},(_,id)=>hindi(id))})
  }
  if(path==='/api/me'&&url.searchParams.has('session'))return reply({user})
- if(path==='/api/me')return reply({user,local,admin,profile:user?await db.prepare('SELECT bio,photo FROM reader_profiles WHERE reader=?').bind(user).first():null,likes:user?(await db.prepare('SELECT person FROM reader_likes WHERE reader=?').bind(user).all()).results.map(r=>r.person):[]})
+ if(path==='/api/me')return reply({user,local,admin,remainingMs:user?Math.max(0,deadline-Date.now()):0,profile:user?await db.prepare('SELECT bio,photo FROM reader_profiles WHERE reader=?').bind(user).first():null,likes:user?(await db.prepare('SELECT person FROM reader_likes WHERE reader=?').bind(user).all()).results.map(r=>r.person):[]})
  if(user&&path==='/api/dashboard'){
   const rooms=(await db.prepare('SELECT * FROM rooms WHERE owner=? OR id IN (SELECT room FROM messages WHERE author=?) ORDER BY id DESC LIMIT 30').bind(user,user).all()).results
   const days=(await db.prepare('SELECT day FROM reader_days WHERE reader=? ORDER BY day DESC LIMIT 366').bind(user).all()).results.map(r=>r.day)

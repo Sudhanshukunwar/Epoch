@@ -86,7 +86,7 @@ export function createHandler(pool,assets=new Map()) {
     if(req.method!=='POST')return json({error:'POST required'},405)
     const {mode,email='',name='',password='',code=''}=JSON.parse(raw)
     if(mode==='logout'){
-     await q('DELETE FROM sessions WHERE token=$1',[token])
+     await q('DELETE FROM sessions WHERE token IN ($1,$2)',[token,'v2:'+token])
      res.setHeader('Set-Cookie','__Host-epoch=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0')
      return json({})
     }
@@ -109,13 +109,16 @@ export function createHandler(pool,assets=new Map()) {
     }else if(mode!=='login'||!existing||!timingSafeEqual(hash,Buffer.from(existing.hash,'hex')))return json({error:'Incorrect email or password.'},403)
     const key=random()
     await q('DELETE FROM sessions WHERE expires<$1',[Date.now()])
-    const added=await q('INSERT INTO sessions SELECT $1,email,$2 FROM users WHERE email=$3 AND salt=$4 RETURNING email',[digest(key),Date.now()+604800000,mail,salt])
+    const added=await q('INSERT INTO sessions SELECT $1,email,$2 FROM users WHERE email=$3 AND salt=$4 RETURNING email',['v2:'+digest(key),Date.now()+432000000,mail,salt])
     if(!added.rows.length)return json({error:'Please sign in again.'},403)
-    res.setHeader('Set-Cookie','__Host-epoch='+key+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800')
+    res.setHeader('Set-Cookie','__Host-epoch='+key+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=432000')
     return json({recovery})
    }
-   const user=(await q('SELECT name FROM sessions JOIN users USING(email) WHERE token=$1 AND expires>$2',[token,Date.now()])).rows[0]?.name||null
-   const out=await api(new Request(url,{headers:req.headers,method:req.method,body:raw||undefined}),db,user,true,!!user&&user===process.env.EPOCH_ADMIN)
+   // Legacy sessions were issued for seven days. Apply the same five-day limit.
+   const session=(await q("SELECT name, expires - CASE WHEN token LIKE 'v2:%' THEN 0 ELSE 172800000 END AS deadline FROM sessions JOIN users USING(email) WHERE token IN ($1,$2)",[token,'v2:'+token])).rows[0]
+   const deadline=Number(session?.deadline)||0
+   const user=deadline>Date.now()?session.name:null
+   const out=await api(new Request(url,{headers:req.headers,method:req.method,body:raw||undefined}),db,user,true,!!user&&user===process.env.EPOCH_ADMIN,deadline)
    res.writeHead(out.status,Object.fromEntries(out.headers));res.end(await out.text())
   }catch(err){
    console.error('Request failed',err.code||err.name)
@@ -130,5 +133,3 @@ if(!process.env.VERCEL&&process.env.NODE_ENV!=='test'){
  await import('./score.mjs')
  makeServer(pool).listen(Number(process.env.PORT||10000),'0.0.0.0')
 }
-
-

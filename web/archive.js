@@ -62,7 +62,9 @@ export function archive(ctx,view,start){
    }
    wrap.querySelector('h2').after(star)
   }
-  wrap.querySelector('.backShelf').onclick=list
+  const back=wrap.querySelector('.backShelf')
+  back.hidden=Number.isInteger(start)
+  back.onclick=list
   wrap.querySelector('.forwardShelf').onclick=()=>detail((i+1)%items.length)
   top()
  }

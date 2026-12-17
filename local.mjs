@@ -32,7 +32,7 @@ createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json')
  res.setHeader('Cache-Control','no-store')
  const end=o=>res.end(JSON.stringify(o))
- if(mode==='logout'){query('DELETE FROM sessions WHERE token=?').run(token);return end({})}
+ if(mode==='logout'){query('DELETE FROM sessions WHERE token IN (?,?)').run(token,'v2:'+token);return end({})}
  if(!/^\S+@\S+\.\S+$/.test(mail)||password.length<8)return end({error:'Enter an email and at least 8 password characters.'})
  const u=query('SELECT * FROM users WHERE email=?').get(mail)
  const salt=random(),hash=s=>scryptSync(password,s,64).toString('hex')
@@ -49,13 +49,15 @@ createServer(async(req,res)=>{
  }
  }else if(!u||hash(u.salt)!==u.hash)return end({error:'Incorrect email or password.'})
  const key=random()
- query('INSERT INTO sessions VALUES (?,?,?)').run(digest(key),mail,Date.now()+604800000)
- res.setHeader('Set-Cookie','epoch='+key+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800')
+ query('INSERT INTO sessions VALUES (?,?,?)').run('v2:'+digest(key),mail,Date.now()+432000000)
+ res.setHeader('Set-Cookie','epoch='+key+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=432000')
  return end({recovery})
  }
- const user=query('SELECT name FROM sessions JOIN users USING(email) WHERE token=? AND expires>?').get(token,Date.now())?.name||null
- const out=await api(new Request(url,{headers:req.headers,method:req.method,body:data||undefined}),db,user,true)
+ // Legacy sessions were issued for seven days. Apply the same five-day limit.
+   const session=query("SELECT name, expires - CASE WHEN token LIKE 'v2:%' THEN 0 ELSE 172800000 END AS deadline FROM sessions JOIN users USING(email) WHERE token IN (?,?)").get(token,'v2:'+token)
+   const deadline=Number(session?.deadline)||0
+   const user=deadline>Date.now()?session.name:null
+ const out=await api(new Request(url,{headers:req.headers,method:req.method,body:data||undefined}),db,user,true,false,deadline)
  res.writeHead(out.status,Object.fromEntries(out.headers));res.end(await out.text())
  }catch(e){console.error(e.message);res.writeHead(400).end('{"error":"Request failed"}')}
 }).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port))
-
