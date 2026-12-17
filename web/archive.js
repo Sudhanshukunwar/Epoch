@@ -22,6 +22,12 @@ export function archive(ctx,view,start){
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f.]/g,'').toLowerCase()
  function list(){
   wrap.innerHTML='<h2>'+filters[view]+'</h2><input type=search placeholder="Search this collection" aria-label="Search this collection">'+(view==='world'?'<select aria-label="World history region"><option value="">All regions</option>'+['Africa','Americas','Asia','Europe','India','Oceania'].map(v=>'<option>'+v+'</option>').join('')+'</select>':'')+'<div class=archiveGrid></div>'
+  if(view==='lives'){
+   const more=document.createElement('button')
+   more.className='outline';more.textContent='Browse all biographies'
+   more.onclick=()=>ctx.explore('catalogue','Biography')
+   wrap.querySelector('h2').after(more)
+  }
   const input=wrap.querySelector('input')
   const select=wrap.querySelector('select')
   if(select){select.value=region;select.onchange=()=>{region=select.value;input.oninput()}}

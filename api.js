@@ -1,9 +1,18 @@
+import {articles} from './history-data.js'
+const index=articles.map(({body,sources,...record})=>record)
+const entries=new Map(articles.map(row=>[row.id,row]))
 import {books} from './private-books.js'
 import {shelves,hindi,es,fr} from './private-extras.js'
 export async function api(req,db,user,local=false,admin=false,deadline=0){
  const url=new URL(req.url),path=url.pathname
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
  const fail=error=>reply({error},400)
+ if(path==='/api/catalogue'&&req.method==='GET')return Response.json(index,{headers:{'Cache-Control':'public, max-age=300, s-maxage=600'}})
+ if(path==='/api/entry'&&req.method==='GET'){
+  if(!user)return reply({error:'Log in to read this entry.'},401)
+  const entry=entries.get(url.searchParams.get('id'))
+  return entry?reply(entry):reply({error:'Entry unavailable.'},404)
+ }
  if(path==='/api/today'){
   const m=Number(url.searchParams.get('m')),d=Number(url.searchParams.get('d'))
   if(!Number.isInteger(m)||!Number.isInteger(d)||m<1||m>12||d<1||d>31)return fail('Invalid date')

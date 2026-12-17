@@ -1,3 +1,4 @@
+import {assemble,browse,matches as findEntries,continents} from './catalogue.js'
 import {game} from './game.js'
 import {historyTools} from './history.js'
 import {dashboard,remember} from './dashboard.js'
@@ -57,11 +58,14 @@ backButton.onclick=()=>{
  restorePanel()
 }
 function returnFromReader(){
+ const previousDates=filmOrigin
+ filmOrigin=null
  exitReader()
+ if(previousDates&&!readerTrail.length){timelineMode(previousDates.rows);selectDate(previousDates.i);return}
  if(readerTrail.length){trail.splice(0,trail.length,...readerTrail);readerTrail=[];restorePanel()}
 }
 function show(html){rememberPanel();reopen=null;readRequest++;dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
-dialog.onclose=()=>{if(dialog.open)return;trail.length=0;reopen=null;readRequest++;stop();readingTitle='';resumeAfterLogin=null;if(document.body.classList.contains('booting'))go(pos)}
+dialog.onclose=()=>{if(dialog.open)return;trail.length=0;reopen=null;readRequest++;stop();readingTitle='';resumeAfterLogin=null;if(document.body.classList.contains('booting'))landing()}
 dialog.onclick=e=>{if(e.target===dialog){dialog.close()}}
 function marks(){$$('[data-do^="mark:"]').forEach(b=>{let on=saved.includes(b.dataset.do.split(':')[1]);b.classList.toggle('marked',on);b.setAttribute('aria-label',on?'Remove bookmark':'Bookmark story');b.setAttribute('aria-pressed',on)})}
 import {media} from './media.js'
@@ -104,6 +108,7 @@ function setMotion(value){
 }
 setMotion(localStorage.getItem('epoch:motion'))
 const clamp=n=>Math.max(0,Math.min(1,n)),ease=n=>{n=clamp(n);return n*n*(3-2*n)}
+let welcome=true
 let p=0,playing=false,previous=0,mx=0,my=0,dx=0,dy=0,start=0,lastMode='',lastCaption=-1
 let frameWidth=0,frameHeight=0,scrollRange=1
 const max=()=>scrollRange
@@ -115,13 +120,71 @@ function toggle(on){
 }
 // The range stays mounted throughout the gesture, including viewport changes.
 const rail=$id('ruler'),slider=$id('timeline'),ticks=$id('ticks')
+let filmOrigin=null
+let fullIndex=null,indexRequest=null,selection=null,selectedDate=0
+const eraCard=$('#eraCard')
+function catalogue(){
+ if(!indexRequest)indexRequest=api('catalogue').then(data=>fullIndex=assemble(data)).catch(e=>{indexRequest=null;throw e})
+ return indexRequest
+}
+function timelineMode(rows){
+ if(!rows.length)return
+ if(!reader.hidden)exitReader()
+ dialog.close()
+ landing()
+ selection=rows
+ selectedDate=0
+ slider.max=rows.length-1
+ document.body.classList.add('historyMode')
+ eraCard.hidden=false
+ cue.dataset.do='home'
+ cue.innerHTML='Return to films '+icon('down')
+ ruler()
+ slider.focus({preventScroll:true})
+}
+function selectDate(i){
+ selectedDate=Math.max(0,Math.min(selection.length-1,i))
+ const row=selection[selectedDate]
+ slider.value=selectedDate
+ slider.setAttribute('aria-valuetext',row.date+' · '+row.name)
+ rail.style.setProperty('--at',selectedDate/Math.max(1,selection.length-1)*100+'%')
+ eraCard.querySelector('small').textContent=row.date+'  ·  '+(selectedDate+1)+' / '+selection.length
+ eraCard.querySelector('h2').textContent=row.name
+ eraCard.querySelector('p').textContent=row.type+' · '+(row.countries.join(' · ')||'International')
+ $('#eraOpen').dataset.do=row.action
+ $('#eraOpen').textContent=row.type==='Documentary'?'Read documentary':'Read '+row.type.toLowerCase()
+}
+async function openEntry(id){
+ const token=++readRequest
+ try{
+  const response=await fetch('/api/entry?id='+encodeURIComponent(id),{cache:'no-store'})
+  if(token!==readRequest)return
+  if(response.status===401){
+   if(me.user)expireSession()
+   readingTitle=fullIndex?.find(r=>r.id===id)?.name||'this entry'
+   resumeAfterLogin=()=>openEntry(id);auth('login');return
+  }
+  if(!response.ok)throw Error()
+  const row=await response.json()
+  if(token!==readRequest)return
+  const related=fullIndex?.filter(x=>x.id!==id&&(x.groups.some(g=>row.groups.includes(g))||x.countries.some(c=>row.countries.includes(c)))).sort((a,b)=>Math.abs(a.year-row.year)-Math.abs(b.year-row.year)).slice(0,3)||[]
+  show('<article class=chronicle><small>'+esc(row.type+' · '+row.date)+'</small><h2>'+esc(row.name)+'</h2><div class=origin>'+esc(row.continents.map(c=>continents[c]).join(' · '))+'<br>'+esc(row.countries.join(' · '))+'</div>'+row.body.map((p,i)=>'<h3>'+(row.type==='Biography'?['Early life','Work and turning points','Historical significance']:['Setting','Turning point','Consequences and evidence'])[i]+'</h3><p>'+esc(p)+'</p>').join('')+'<h3>Sources & further reading</h3>'+row.sources.map(url=>'<a class=sourceLink href="'+esc(url)+'" target=_blank rel=noopener>'+esc(new URL(url).hostname.replace(/^www\\./,''))+' ↗</a>').join('')+(related.length?'<h3>Related reading</h3>'+related.map(r=>btn(r.action,esc(r.name))).join(''):'')+'</article>')
+  dialog.classList.add('wide')
+ }catch{if(token===readRequest)error(Error('Could not open this entry. Check your connection and retry.'))}
+}
 slider.max=stories.length-1
 let dragging=false,slideFrame=0
 function ruler(){
+ if(selection){
+  const last=selection.length-1
+  const stride=Math.max(1,Math.ceil(last*100/innerWidth))
+  ticks.innerHTML=selection.map((r,i)=>'<span class=tick style="left:'+100*i/Math.max(1,last)+'%">'+(i%stride===0?'<b>'+Math.abs(r.year)+(r.year<0?' BCE':'')+'</b>':'')+'</span>').join('')
+  selectDate(selectedDate);return
+ }
  const count=stories.length-1
  const gap=Math.max(2,Math.ceil(count*95/Math.max(250,innerWidth*.9)))
  slider.value=pos
- slider.setAttribute('aria-valuetext',stories[pos].date+' · '+stories[pos].title)
+ slider.setAttribute('aria-valuetext',welcome?'Choose a date on the timeline':stories[pos].date+' · '+stories[pos].title)
  rail.style.setProperty('--at',pos/count*100+'%')
  const labels=[pos]
  for(const index of [0,count,...stories.map((_,i)=>i)]){
@@ -133,23 +196,27 @@ function ruler(){
 function slide(){
  slideFrame=0
  const i=Number(slider.value)
- if(pos!==i)paintScene(i)
+ if(selection){selectDate(i);return}
+ if(welcome||pos!==i)paintScene(i)
 }
 function settle(){
- if(!dragging&&!slideFrame&&pos===Number(slider.value))return
+ if(!dragging&&!slideFrame&&(selection?selectedDate:pos)===Number(slider.value))return
  cancelAnimationFrame(slideFrame)
  slide()
  dragging=false
  rail.classList.remove('scrubbing')
- enhance(pos)
+ if(!selection)enhance(pos)
 }
 slider.addEventListener('pointerdown',()=>{
  dragging=true;clearTimeout(warmTimer);toggle(false)
  rail.classList.add('scrubbing')
 })
 slider.addEventListener('input',()=>{
- if(!dragging){slide();enhance(pos);return}
+ if(!dragging){slide();if(!selection)enhance(pos);return}
  if(!slideFrame)slideFrame=requestAnimationFrame(slide)
+})
+slider.addEventListener('keydown',e=>{
+ if(welcome&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(selection)$("#eraOpen").click();else go(Number(slider.value))}
 })
 slider.addEventListener('change',settle)
 for(const type of ['pointerup','pointercancel','blur'])slider.addEventListener(type,()=>{
@@ -227,29 +294,51 @@ function travel(i,commit){
  commit(i)
  enhance(i)
 }
-function stepBy(n){go(pos+n)}
+function stepBy(n){if(selection)selectDate((selectedDate+n+selection.length)%selection.length);else go(pos+n)}
 function go(i){readRequest++;travel(i,paintScene)}
-function paintScene(i){
+function landing(){
+ const index=stories.findIndex(s=>s.id==='1')
+ travel(index,i=>paintScene(i,true))
+}
+function paintScene(i,opening=false){
+ if(selection){selection=null;delete $('#eraOpen').dataset.do;slider.max=stories.length-1;eraCard.hidden=true;document.body.classList.remove('historyMode')}
+ const sameOpening=welcome&&!opening&&stories[i].id==='1'
+ welcome=opening
+ document.body.classList.toggle('welcome',welcome)
+ updateRange()
  document.body.classList.remove('booting')
  pos=(i+stories.length)%stories.length;const s=current(),k=+s.id*2
- toggle(false);scrollTo(0,0);start=performance.now()-(dragging?1700:0);p=0;lastCaption=-1
- painting.src=frameURL(k);artifact.firstElementChild.src=frameURL(k+1)
- painting.alt=media[k][0];artifact.firstElementChild.alt=media[k+1][0]
+ toggle(false);scrollTo(0,0);if(!sameOpening)start=performance.now()-(dragging?1700:0);p=0;lastCaption=-1
+ const source=welcome?full(k):frameURL(k)
+ if(!sameOpening&&painting.getAttribute('src')!==source)painting.src=source
+ artifact.firstElementChild.src=frameURL(k+1)
+ painting.alt=welcome?"A historical painting of two rulers meeting on a battlefield":media[k][0];artifact.firstElementChild.alt=media[k+1][0]
  $id('relief').hidden=true;$id('relief').style.display=k===2?'':'none'
- const heading=k===2?'Alexander <em>&amp; Porus</em>':s.title
+ const heading=welcome?'Epoch':k===2?'Alexander <em>&amp; Porus</em>':s.title
  $('h1').innerHTML=heading
  title.style.setProperty('--size',Math.min(15,178/(k===2?17:s.title.length+1))+'vw')
- $id('byline').textContent=(s.legend?'Folklore · ':'')+s.place+'  /  '+s.date
+ $id('byline').textContent=welcome?'':(s.legend?'Folklore · ':'')+s.place+'  /  '+s.date
  $('.position b').textContent=String(pos+1).padStart(2,'0')
  $id('pin').dataset.do='mark:'+s.id
- $('#ending h2').textContent=direction[s.id][5]
- $('#ending .over').textContent=s.title+' · '+s.date
- document.title=s.title+' — Epoch'
- if(!reduce&&reader.hidden&&!dragging)$('#theater').animate([{opacity:.82},{opacity:1}],{duration:340})
+ if(welcome){
+  cap.style.opacity=artifact.style.opacity=end.style.opacity=0
+  end.inert=true;end.style.pointerEvents='none'
+  cap.querySelector('p').textContent=cap.querySelector('.over').textContent=''
+  cue.dataset.do='timeline'
+  cue.innerHTML='Explore the timeline'+icon('down')
+  lastMode=''
+ }else cue.dataset.do='scroll'
+ $('#ending h2').textContent=welcome?'':direction[s.id][5]
+ $('#ending .over').textContent=welcome?'':s.title+' · '+s.date
+ document.title=welcome?'Epoch — A Journey Through the Ages':s.title+' — Epoch'
+ if(!reduce&&reader.hidden&&!dragging&&!welcome)$('h1').animate([{opacity:.18},{opacity:1}],{duration:300})
  musicUI(s.id);ruler();marks()
 }
 // Browser controls can slide in and out many times during one swipe.
 // Keep the artwork, projection, canvas and scroll distance in one coordinate system.
+function updateRange(){
+ scrollRange=Math.max(1,$('main').offsetHeight-frameHeight-(touchScreen.matches?Math.min(144,frameHeight*.24):0))
+}
 function resize(){
  const w=innerWidth,h=innerHeight,mobile=touchScreen.matches
  if(mobile&&w===frameWidth&&Math.abs(h-frameHeight)<=Math.min(144,frameHeight*.24))return
@@ -258,7 +347,7 @@ function resize(){
  const extra=mobile?Math.min(144,h*.24):0
  stage.style.setProperty('--frame',h+'px')
  stage.style.setProperty('--bleed',extra+'px')
- scrollRange=Math.max(1,$('main').offsetHeight-h-extra)
+ updateRange()
  if(canvas.width!==w)canvas.width=w
  if(canvas.height!==h)canvas.height=h
  if(widthChanged&&!dragging)ruler()
@@ -279,9 +368,18 @@ function tick(t){
  const s=current(),[point,shape,beat,subtitle,second]=direction[s.id],w=frameWidth,h=frameHeight,m=w<680
  const [x,y]=point.split(',').map(Number)
  dx+=(mx-dx)*.06;dy+=(my-dy)*.06
- const move=reduce?0:1,zoom=ease((p-.04)/.43),turn=ease((p-.39)/.22),out=ease((p-.77)/.18),intro=reduce?1:ease((t-start)/1700)
+ const move=reduce?0:1,zoom=welcome?0:ease((p-.04)/.43),turn=welcome?0:ease((p-.39)/.22),out=ease((p-.77)/.18),intro=reduce?1:ease((t-start)/1700)
  const scale=1+move*(.052*(1-intro)+.39*zoom+.14*turn+(touchScreen.matches?0:.008*Math.sin(t*.00045)))
  scene.style.transform='translate3d('+((50-x)*zoom*.65+dx*.65)*move+'%,'+((46-y)*zoom*.42+dy*.65)*move+'%,0) scale('+scale+')'
+ if(welcome){
+  const progress=ease(p)
+  title.style.transform='translateY('+((1-intro)*18-progress*14)*move+'%)'
+  title.style.opacity=1-progress*.55
+  veil.style.opacity=.13;dim.style.opacity=0
+  meter.style.transform='scaleX(0)'
+  draw(shape,reduce?0:t/1000,w,h,0,0,s.id)
+  return
+ }
  title.style.transform='translateY('+((1-intro)*18-p*185)*move+'%) scale('+(1+move*p*.8)+')'
  title.style.opacity=1-ease((p-.025)/.13)
  $id('relief').style.opacity=1-ease(p/.2)
@@ -382,11 +480,20 @@ function savedPosition(s){try{return Math.min(1,Math.max(0,Number(localStorage.g
 function savePosition(){if(!reader.hidden)try{localStorage.setItem(progressKey(current()),String(reader.scrollTop/Math.max(1,reader.scrollHeight-reader.clientHeight)))}catch{}}
 let activeSection=-1,sections=[],lastPaint=-1
 function library(only){
- show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search documentaries, world history, people and folklore. Sign in to read full stories.')+'</small><div class=row>'+btn('explore:world','World history')+btn('explore:tales','Folklore')+btn('explore:lives','People & biographies')+btn('explore:today','On this day')+'</div><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
+ show('<h2>'+(only?'Saved stories':'Stories')+'</h2><small>'+(only?'Bookmarks on this device':'Search documentaries, world history, people and folklore. Sign in to read full stories.')+'</small><div class=row>'+btn('explore:catalogue','All history')+btn('explore:world','World history')+btn('explore:tales','Folklore')+btn('explore:lives','People & biographies')+btn('explore:today','On this day')+'</div><input id=findStory type=search aria-label="Search full stories" placeholder="Try Ashoka, silk, or Berlin"><div class=choices><select aria-label="Region" id=region><option>All regions</option><option>India</option><option>Asia</option><option>Europe</option><option>Americas</option><option>Africa</option><option>Oceania</option><option>Antarctica</option><option>Folklore</option></select><select aria-label="Era" id=era><option>All eras</option><option>Ancient</option><option>Medieval</option><option>Early modern</option><option>Modern</option></select>'+btn('random','Surprise me','')+'</div><div id=matches role=status></div><div class="list stories"></div>')
  function results(){
  const q=normalize($('#findStory').value),region=$('#region'),era=$('#era')
  const matches=stories.filter((s,i)=>(!only||saved.includes(s.id))&&(!region.selectedIndex||s.region===region.value||region.value==='Asia'&&s.region==='India'||s.legend===region.value)&&(!era.selectedIndex||era.selectedIndex===(i<9?1:i<18?2:i<19?3:4))&&q.split(' ').every(word=>s.search.includes(word))&&(!/[\u0900-\u097f]/.test($('#findStory').value)||JSON.stringify(hindi(s.id)).includes($('#findStory').value.trim())))
  const extra=only||(!q&&!region.selectedIndex&&!era.selectedIndex)?[]:archiveMatches(q,region.selectedIndex?region.value:'',era.selectedIndex?era.value:'',normalize)
+ if((q||region.selectedIndex||era.selectedIndex)&&!only&&fullIndex){
+  for(const r of findEntries(fullIndex,$('#findStory').value)){
+   if(!r.action.startsWith('entry:'))continue
+   if(region.selectedIndex&&!({'Americas':['NA','SA'],India:['AS'],Asia:['AS'],Europe:['EU'],Africa:['AF'],Oceania:['OC'],Antarctica:['AN']}[region.value]||[]).some(c=>r.continents.includes(c)))continue
+   if(region.value==='India'&&!r.countries.includes('India'))continue
+   if(era.selectedIndex&&era.selectedIndex!==(r.year<500?1:r.year<1400?2:r.year<1750?3:4))continue
+   extra.push({name:r.name,date:r.date,action:r.action})
+  }
+ }
  const total=matches.length+extra.length
  $('#matches').textContent=total+' '+(total===1?'story':'stories')
  $('.stories').innerHTML=matches.map(s=>{
@@ -395,6 +502,8 @@ function library(only){
  return '<div class=result><img loading=lazy src="'+previews[+s.id*2]+'" alt=""><div><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small><h3>'+s.title+'</h3><small>'+(match?'In “'+esc(match[0])+'” · ':'')+s.time+' min read · '+s.chapters.length+' chapters</small><div class=options>'+btn('full:'+s.id,mid?'Resume · '+Math.round(v*100)+'%':'Read full story','readLink')+btn('open:'+s.id,'Preview','')+'</div></div></div>'
  }).join('')+extra.map(({name,date,img,action})=>'<div class=result>'+(img?'<img loading=lazy src="'+img+'" alt="">':'<span></span>')+'<div><small>'+esc(date)+'</small><h3>'+esc(name)+'</h3>'+btn(action,'Read story','readLink')+'</div></div>').join('')||'<p>'+(only&&!saved.length?'Save a story with its bookmark to find it here.':'No matches. Try another keyword or clear a filter.')+'</p>'
  }
+ const searchBox=$('#findStory')
+ if(!only&&!fullIndex)catalogue().then(()=>{if(searchBox.isConnected)results()}).catch(()=>{})
  results();$$('#panel input,#panel select').forEach(el=>el.oninput=results)
 }
 function exitReader(clear=true){
@@ -408,6 +517,7 @@ function exitReader(clear=true){
 }
 let libraryData=null,readRequest=0,readingTitle=''
 function clearReading(){
+ filmOrigin=null
  readerTrail=[];trail.length=0;
  libraryData=null
  for(const s of stories){s.chapters=books[s.id][0];s.search=s.publicIndex}
@@ -444,6 +554,7 @@ function documentary(s,link=true){
  requireReading(s.title,()=>travel(stories.indexOf(s),i=>mountReader(s,link,i)))
 }
 function mountReader(s,link,i){
+ if(reader.hidden)filmOrigin=selection?{rows:selection,i:selectedDate}:null
  if(dialog.open){
   rememberPanel()
   readerTrail=trail.splice(0)
@@ -460,7 +571,7 @@ function mountReader(s,link,i){
  api('activity',{}).catch(()=>{})
  reader.hidden=false;document.body.classList.add('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=true
- reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+(readerTrail.length?'Back':'Preview'),'')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+text.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+text.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
+ reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+(readerTrail.length||filmOrigin?'Back':'Preview'),'')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+text.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+text.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
  '<div class=readingGrid><div class=visual><img alt=""><img alt=""><canvas aria-hidden=true></canvas><button class=artCredit data-do=inspect></button></div>'+
  '<div class=copy lang="'+lang+'"><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+text.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+(hi?summary:s.time+' min read')+' &nbsp; / &nbsp; '+text.chapters.length+units+'</small><div class=listenControls>'+'<label>Language <select id=readLanguage><option value=en>English · Full story</option><option value=hi>हिन्दी · सारांश</option><option value=es>Español · Resumen</option><option value=fr>Français · Résumé</option></select></label>'+btn('explore:atlas','Explore')+btn('know','Did you know?')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
  text.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>'+unit+''+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
@@ -523,7 +634,7 @@ window.addEventListener('pagehide',savePosition)
 function route(){
  const s=stories.find(s=>location.hash==='#story/'+s.slug)
  if(s){go(stories.indexOf(s));documentary(s,false)}
- else if(readerTrail.length)returnFromReader();else exitReader(false)
+ else if(readerTrail.length||filmOrigin)returnFromReader();else exitReader(false)
 }
 window.addEventListener('popstate',route)
 
@@ -597,7 +708,7 @@ async function directory(s){
 }
 function create(){
  if(!me.user){resumeAfterLogin=create;return auth('login')}
- const title=story?.title||current()?.title||'World history'
+ const title=story?.title||(welcome?'World history':current()?.title)
  show('<h2>Create room</h2><p>'+title+' · Visible to all site visitors</p><form><input name=title required maxlength=80 placeholder="What would you like to discuss?"><button class=primary>Create room</button></form>')
  submit(async data=>chat(await api('rooms',{...data,story:title})))
 }
@@ -629,9 +740,11 @@ document.addEventListener('click',async e=>{
  case 'quiz':quiz(toolsForView(),s||current());break
  case 'explore':explore(id);break
  case 'music':break
- case 'know':discovery(s||current());break
+ case 'know':welcome&&!s?topics():discovery(s||current());break
  case 'allFacts':topics();break
- case 'home':go(stories.findIndex(s=>s.id==='1'));break
+ case 'home':landing();break
+ case 'timeline':explore('catalogue');break
+ case 'entry':await openEntry(id);break
  case 'gameLogin':resumeAfterLogin=()=>explore('games');auth('login');break
  case 'join':resumeAfterLogin=()=>chat(room);auth('login');break
  case 'finish':finishAuth();break
@@ -671,7 +784,7 @@ document.addEventListener('click',async e=>{
 const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
 function toolsForView(){return {requireReading,panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
 function explore(view='atlas',start){
- const tabs={atlas:'Globe',world:'World history',eras:'Meanwhile',lives:'People',year:'Time machine',families:'Families',today:'On this day',games:'Quiz rooms',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
+ const tabs={atlas:'Globe',catalogue:'All history',world:'World history',eras:'Meanwhile',lives:'People',year:'Time machine',families:'Families',today:'On this day',games:'Quiz rooms',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
  if(view==='sources')return credits()
  show('<div class=exploreTabs>'+Object.entries(tabs).map(([id,title])=>'<button data-do="explore:'+id+'" aria-pressed="'+(view===id)+'">'+title+'</button>').join('')+'</div>')
  dialog.classList.add('wide')
@@ -685,6 +798,13 @@ function explore(view='atlas',start){
  const tab=panel.querySelector('[aria-pressed=true]')
  if(tab)tab.scrollIntoView?.({block:'nearest',inline:'center'})
  const context=toolsForView()
+ if(view==='catalogue'){
+  const loading=document.createElement('p');loading.textContent='Loading catalogue…';panel.append(loading)
+  catalogue().then(rows=>{
+   if(!loading.isConnected)return
+   loading.remove();browse(context,rows,timelineMode,start)
+  }).catch(()=>{loading.textContent='The catalogue is unavailable. Reopen All history to retry.'})
+ }
  if(['world','lives','tales','mystery'].includes(view))archive(context,view,start)
  if(['year','families','today'].includes(view))historyTools(context,view)
  if(view==='games'){game(context);reopen=()=>explore(view)}
@@ -731,7 +851,7 @@ stage.addEventListener('touchend',e=>{
  if(Math.abs(dx)>58&&Math.abs(dx)>Math.abs(dy)*2)stepBy(dx<0?1:-1)
 },{passive:true})
 
-history.scrollRestoration='manual';resize();if(!stories.some(s=>location.hash==='#story/'+s.slug))go(stories.findIndex(s=>s.id==='1'));else route();account().catch(e=>{if(window.navigator.onLine!==false)error(e);else{$('#account').innerHTML=btn('explore:settings','Offline','')}});requestAnimationFrame(tick)
+history.scrollRestoration='manual';resize();if(!stories.some(s=>location.hash==='#story/'+s.slug))landing();else route();account().catch(e=>{if(window.navigator.onLine!==false)error(e);else{$('#account').innerHTML=btn('explore:settings','Offline','')}});requestAnimationFrame(tick)
 
 
 
