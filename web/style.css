@@ -447,3 +447,40 @@ dialog .essay img{max-height:48dvh}
  .catTools button{padding:9px 3px;font-size:14px;min-height:44px}
 }
 @media(max-width:380px){.facets select{font-size:16px;letter-spacing:-.035em}}
+
+/* Archive projection. Keep the entire original visible against its own colours. */
+#historyArt{display:none}
+.historyMode #historyArt{display:block;position:absolute;inset:0;background:center / cover no-repeat #171411;isolation:isolate}
+.historyMode #scene,.historyMode canvas{visibility:hidden}
+#historyArt:before{content:"";position:absolute;inset:-30px;background:inherit;filter:blur(24px) brightness(.47);z-index:-1}
+#historyArt img{position:absolute;inset:0;width:67%;height:100%;margin-left:33%;display:block;object-fit:contain;animation:resolveArt .28s ease both}
+#historyArt img.departing{animation:leaveArt .18s ease-out both}
+@keyframes leaveArt{to{opacity:0}}
+@keyframes resolveArt{from{opacity:0}to{opacity:1}}
+.historyMode #wash{background:linear-gradient(90deg,#0e0d0bf5 0%,#0e0d0be0 27%,transparent 62%),linear-gradient(#090704e6,transparent 23%,transparent 70%,#090704f5)}
+.historyMode #eraCard{left:10%;width:36%;transform:translateY(-50%);text-align:left;background:none;border:0;padding:0 10px 0 0;text-shadow:0 2px 12px #000;max-height:56svh}
+#eraCard h2{text-wrap:balance;overflow-wrap:anywhere}
+#eraCard .row{justify-content:flex-start;gap:10px;flex-wrap:wrap}
+#eraCard .primary{background:#f9e9d2;color:#24180e}
+#artCredit,.articleArt figcaption{font:12px/1.5 Arial;color:#e8d5bd;margin-top:14px;overflow-wrap:anywhere}
+#artCredit a,.articleArt a{display:inline;text-decoration:underline;text-underline-offset:3px}
+.articleArt{margin:22px auto}
+.articleArt img{display:block;width:100%;height:clamp(215px,43svh,480px);object-fit:contain;background:#0e0d0b}
+@media(max-width:780px) and (orientation:portrait){
+ .historyMode .side{top:36%}
+ #historyArt img{margin:0;width:100%;height:46svh;position:absolute;top:12svh}
+ .historyMode #wash{background:linear-gradient(#090704ea,transparent 22%,transparent 39%,#100e0bdb 55%,#100e0b 80%)}
+ .historyMode #eraCard{left:7%;width:86%;top:auto;bottom:calc(119px + env(safe-area-inset-bottom));max-height:38svh;transform:none;text-align:center;padding:6px 0}
+ #eraCard .row{justify-content:center;margin:10px 0 0}
+ #eraCard h2{margin:6px auto;font-size:clamp(22px,6.4vw,32px)}
+ #eraCard p{margin:6px auto;font-size:13px}
+ #eraCard .row button{min-height:42px}
+ #artCredit{font-size:11px;margin:8px auto 0;line-height:1.35}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .historyMode #eraCard{width:48%;max-height:49svh;top:46%}
+ #eraCard p{margin:3px auto;font-size:12px}
+ #artCredit{margin-top:4px}
+ #eraCard .row button{padding:7px 12px}
+}
+@media(prefers-reduced-motion:reduce){#historyArt img,#historyArt img.departing{animation:none}#historyArt img.departing{display:none}}

@@ -1,3 +1,8 @@
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {cover} from './web/gallery.js'
+import {miniature} from './web/miniatures.js'
+import {metadata} from './web/entry-index.js'
 import assert from 'node:assert/strict'
 import {articles} from './history-data.js'
 import {assemble,continents,matches} from './web/catalogue.js'
@@ -8,6 +13,18 @@ assert.equal(new Set(rows.map(x=>x.id)).size,rows.length)
 assert(rows.every((x,i)=>Number.isInteger(x.year)&&x.year!==0&&(!i||rows[i-1].year<=x.year)))
 for(const code of Object.keys(continents))assert(rows.some(x=>x.continents.includes(code)))
 const index=await (await get('catalogue')).json()
+assert.deepEqual(metadata,index,'Regenerate the public catalogue with node generate-index.mjs')
+const images=new Set()
+for(const row of rows){
+ const [src,file,artist,license]=cover(row.id)
+ assert(file&&artist&&license&&miniature[src],row.id)
+ const bytes=readFileSync('web'+src)
+ assert.equal(bytes.toString('ascii',8,12),'WEBP')
+ images.add(createHash('sha256').update(bytes).digest('hex'))
+}
+assert.equal(images.size,rows.length)
+assert.equal((await get('library')).status,401)
+assert.deepEqual((await (await get('library','Reader')).json()).articles,articles)
 assert.equal(index.length,articles.length)
 assert(index.every(r=>!('body' in r)&&!('sources' in r)))
 for(const row of articles){

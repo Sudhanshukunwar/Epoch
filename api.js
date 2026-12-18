@@ -25,7 +25,7 @@ export async function api(req,db,user,local=false,admin=false,deadline=0){
  if(path==='/api/library'){
   if(!user)return reply({error:'Sign in to read full stories.'},401)
   if(req.method!=='GET')return reply({error:'GET required'},405)
-  return reply({books,shelves,es,fr,hindi:Array.from({length:27},(_,id)=>hindi(id))})
+  return reply({articles,books,shelves,es,fr,hindi:Array.from({length:27},(_,id)=>hindi(id))})
  }
  if(path==='/api/me'&&url.searchParams.has('session'))return reply({user})
  if(path==='/api/me')return reply({user,local,admin,remainingMs:user?Math.max(0,deadline-Date.now()):0,profile:user?await db.prepare('SELECT bio,photo FROM reader_profiles WHERE reader=?').bind(user).first():null,likes:user?(await db.prepare('SELECT person FROM reader_likes WHERE reader=?').bind(user).all()).results.map(r=>r.person):[]})

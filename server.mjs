@@ -78,6 +78,7 @@ export function createHandler(pool,assets=new Map()) {
     try{JSON.parse(raw)}catch{return json({error:'Invalid JSON'},400)}
    }
    const token=digest(req.headers.cookie?.match(/(?:^|; )__Host-epoch=([a-f0-9]+)/)?.[1]||'')
+   if((path==='/api/library'||path==='/api/entry')&&token===digest(''))return json({error:'Sign in to read full stories.'},401)
    if(path==='/api/me'&&token===digest(''))return json({local:true,user:null})
    if(!pool)return json({error:'Database not configured.'},503)
    ready??=pool.query(schema).catch(err=>{ready=null;throw err})

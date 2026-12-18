@@ -1,3 +1,5 @@
+import {metadata} from './entry-index.js'
+import {cover,backdrop,credit} from './gallery.js'
 import {assemble,browse,matches as findEntries,continents} from './catalogue.js'
 import {game} from './game.js'
 import {historyTools} from './history.js'
@@ -121,12 +123,8 @@ function toggle(on){
 // The range stays mounted throughout the gesture, including viewport changes.
 const rail=$id('ruler'),slider=$id('timeline'),ticks=$id('ticks')
 let filmOrigin=null
-let fullIndex=null,indexRequest=null,selection=null,selectedDate=0
+let fullIndex=assemble(metadata),selection=null,selectedDate=0
 const eraCard=$('#eraCard')
-function catalogue(){
- if(!indexRequest)indexRequest=api('catalogue').then(data=>fullIndex=assemble(data)).catch(e=>{indexRequest=null;throw e})
- return indexRequest
-}
 function timelineMode(rows){
  if(!rows.length)return
  if(!reader.hidden)exitReader()
@@ -143,8 +141,10 @@ function timelineMode(rows){
  slider.focus({preventScroll:true})
 }
 function selectDate(i){
+ if(i!==selectedDate)readRequest++
  selectedDate=Math.max(0,Math.min(selection.length-1,i))
  const row=selection[selectedDate]
+ backdrop(selection,selectedDate,esc)
  slider.value=selectedDate
  slider.setAttribute('aria-valuetext',row.date+' · '+row.name)
  rail.style.setProperty('--at',selectedDate/Math.max(1,selection.length-1)*100+'%')
@@ -154,31 +154,22 @@ function selectDate(i){
  $('#eraOpen').dataset.do=row.action
  $('#eraOpen').textContent=row.type==='Documentary'?'Read documentary':'Read '+row.type.toLowerCase()
 }
-async function openEntry(id){
- const token=++readRequest
- try{
-  const response=await fetch('/api/entry?id='+encodeURIComponent(id),{cache:'no-store'})
-  if(token!==readRequest)return
-  if(response.status===401){
-   if(me.user)expireSession()
-   readingTitle=fullIndex?.find(r=>r.id===id)?.name||'this entry'
-   resumeAfterLogin=()=>openEntry(id);auth('login');return
-  }
-  if(!response.ok)throw Error()
-  const row=await response.json()
-  if(token!==readRequest)return
+function openEntry(id){
+ const item=fullIndex.find(r=>r.id===id)
+ return requireReading(item?.name||'this entry',data=>{
+  const row=data.articles.find(r=>r.id===id)
   const related=fullIndex?.filter(x=>x.id!==id&&(x.groups.some(g=>row.groups.includes(g))||x.countries.some(c=>row.countries.includes(c)))).sort((a,b)=>Math.abs(a.year-row.year)-Math.abs(b.year-row.year)).slice(0,3)||[]
-  show('<article class=chronicle><small>'+esc(row.type+' · '+row.date)+'</small><h2>'+esc(row.name)+'</h2><div class=origin>'+esc(row.continents.map(c=>continents[c]).join(' · '))+'<br>'+esc(row.countries.join(' · '))+'</div>'+row.body.map((p,i)=>'<h3>'+(row.type==='Biography'?['Early life','Work and turning points','Historical significance']:['Setting','Turning point','Consequences and evidence'])[i]+'</h3><p>'+esc(p)+'</p>').join('')+'<h3>Sources & further reading</h3>'+row.sources.map(url=>'<a class=sourceLink href="'+esc(url)+'" target=_blank rel=noopener>'+esc(new URL(url).hostname.replace(/^www\\./,''))+' ↗</a>').join('')+(related.length?'<h3>Related reading</h3>'+related.map(r=>btn(r.action,esc(r.name))).join(''):'')+'</article>')
+  show('<article class=chronicle><small>'+esc(row.type+' · '+row.date)+'</small><h2>'+esc(row.name)+'</h2><div class=origin>'+esc(row.continents.map(c=>continents[c]).join(' · '))+'<br>'+esc(row.countries.join(' · '))+'</div><figure class="articleArt"><img src="'+cover(id)[0]+'" alt="'+esc(cover(id)[1].replaceAll('_',' '))+'"><figcaption>'+credit(id,esc)+'</figcaption></figure>'+row.body.map((p,i)=>'<h3>'+(row.type==='Biography'?['Early life','Work and turning points','Historical significance']:['Setting','Turning point','Consequences and evidence'])[i]+'</h3><p>'+esc(p)+'</p>').join('')+'<h3>Sources & further reading</h3>'+row.sources.map(url=>'<a class=sourceLink href="'+esc(url)+'" target=_blank rel=noopener>'+esc(new URL(url).hostname.replace(/^www\\./,''))+' ↗</a>').join('')+(related.length?'<h3>Related reading</h3>'+related.map(r=>btn(r.action,esc(r.name))).join(''):'')+'</article>')
   dialog.classList.add('wide')
- }catch{if(token===readRequest)error(Error('Could not open this entry. Check your connection and retry.'))}
+ })
 }
 slider.max=stories.length-1
 let dragging=false,slideFrame=0
 function ruler(){
  if(selection){
   const last=selection.length-1
-  const stride=Math.max(1,Math.ceil(last*100/innerWidth))
-  ticks.innerHTML=selection.map((r,i)=>'<span class=tick style="left:'+100*i/Math.max(1,last)+'%">'+(i%stride===0?'<b>'+Math.abs(r.year)+(r.year<0?' BCE':'')+'</b>':'')+'</span>').join('')
+  const stride=Math.max(1,Math.ceil(last*124/innerWidth))
+  ticks.innerHTML=selection.map((r,i)=>'<span class=tick style="left:'+100*i/Math.max(1,last)+'%">'+(i%stride===0&&(i===0||i===last||last-i>=stride/2)?'<b>'+Math.abs(r.year)+(r.year<0?' BCE':'')+'</b>':'')+'</span>').join('')
   selectDate(selectedDate);return
  }
  const count=stories.length-1
@@ -301,7 +292,7 @@ function landing(){
  travel(index,i=>paintScene(i,true))
 }
 function paintScene(i,opening=false){
- if(selection){selection=null;delete $('#eraOpen').dataset.do;slider.max=stories.length-1;eraCard.hidden=true;document.body.classList.remove('historyMode')}
+ if(selection){backdrop(null);selection=null;delete $('#eraOpen').dataset.do;slider.max=stories.length-1;eraCard.hidden=true;document.body.classList.remove('historyMode')}
  const sameOpening=welcome&&!opening&&stories[i].id==='1'
  welcome=opening
  document.body.classList.toggle('welcome',welcome)
@@ -359,7 +350,7 @@ window.onkeydown=e=>{if(dialog.open||e.target===slider)return;if(!reader.hidden)
 function tick(t){
  requestAnimationFrame(tick)
  const dt=Math.max(0,Math.min(40,t-previous));previous=t
- if(dialog.open||document.hidden)return; if(!reader.hidden){renderReading();return}
+ if(dialog.open||document.hidden||selection)return; if(!reader.hidden){renderReading();return}
  if(playing){p=Math.min(1,p+dt/29000);scrollTo(0,p*max());if(p>=1)toggle(false)}
  else {
   const target=clamp(scrollY/max())
@@ -491,7 +482,7 @@ function library(only){
    if(region.selectedIndex&&!({'Americas':['NA','SA'],India:['AS'],Asia:['AS'],Europe:['EU'],Africa:['AF'],Oceania:['OC'],Antarctica:['AN']}[region.value]||[]).some(c=>r.continents.includes(c)))continue
    if(region.value==='India'&&!r.countries.includes('India'))continue
    if(era.selectedIndex&&era.selectedIndex!==(r.year<500?1:r.year<1400?2:r.year<1750?3:4))continue
-   extra.push({name:r.name,date:r.date,action:r.action})
+   extra.push({img:cover(r.id)[0],name:r.name,date:r.date,action:r.action})
   }
  }
  const total=matches.length+extra.length
@@ -502,8 +493,6 @@ function library(only){
  return '<div class=result><img loading=lazy src="'+previews[+s.id*2]+'" alt=""><div><small>'+s.date+' · '+s.place+(s.legend?' · Folklore':'')+'</small><h3>'+s.title+'</h3><small>'+(match?'In “'+esc(match[0])+'” · ':'')+s.time+' min read · '+s.chapters.length+' chapters</small><div class=options>'+btn('full:'+s.id,mid?'Resume · '+Math.round(v*100)+'%':'Read full story','readLink')+btn('open:'+s.id,'Preview','')+'</div></div></div>'
  }).join('')+extra.map(({name,date,img,action})=>'<div class=result>'+(img?'<img loading=lazy src="'+img+'" alt="">':'<span></span>')+'<div><small>'+esc(date)+'</small><h3>'+esc(name)+'</h3>'+btn(action,'Read story','readLink')+'</div></div>').join('')||'<p>'+(only&&!saved.length?'Save a story with its bookmark to find it here.':'No matches. Try another keyword or clear a filter.')+'</p>'
  }
- const searchBox=$('#findStory')
- if(!only&&!fullIndex)catalogue().then(()=>{if(searchBox.isConnected)results()}).catch(()=>{})
  results();$$('#panel input,#panel select').forEach(el=>el.oninput=results)
 }
 function exitReader(clear=true){
@@ -515,39 +504,53 @@ function exitReader(clear=true){
  scrollTo(0,0);p=0;start=performance.now()
  $('#longRead').focus({preventScroll:true})
 }
-let libraryData=null,readRequest=0,readingTitle=''
+let libraryTask=null,sessionVersion=0,libraryData=null,readRequest=0,readingTitle=''
 function clearReading(){
  filmOrigin=null
  readerTrail=[];trail.length=0;
- libraryData=null
+ sessionVersion++;libraryTask=null;libraryData=null
  for(const s of stories){s.chapters=books[s.id][0];s.search=s.publicIndex}
  if(!reader.hidden)exitReader()
 }
+function prepareLibrary(){
+ if(libraryData)return Promise.resolve(libraryData)
+ if(libraryTask)return libraryTask
+ const version=sessionVersion
+ libraryTask=fetch('/api/library',{cache:'no-store'}).then(async response=>{
+  if(response.status===401)return null
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  if(version!==sessionVersion)return null
+  for(const s of stories){
+   s.chapters=data.books[s.id][0]
+   s.search=s.publicIndex+' '+normalize(s.chapters.flat().join(' '))
+  }
+  return libraryData=data
+ }).finally(()=>{if(version===sessionVersion)libraryTask=null})
+ return libraryTask
+}
 async function requireReading(title,open){
+ checkExpiry()
  const token=++readRequest
+ const feedback=setTimeout(()=>{if(token===readRequest)toast('Opening '+title+'…')},130)
  try{
-  const resp=await fetch(libraryData?'/api/me?session=1':'/api/library',{cache:'no-store'})
-  const data=await resp.json()
+  const data=me.user===null?null:libraryData||await prepareLibrary()
   if(token!==readRequest)return
-  if(resp.status===401||(libraryData&&resp.ok&&!data.user)){
+  checkExpiry()
+  if(!data||token!==readRequest){
    if(me.user)expireSession()
    readingTitle=title
    resumeAfterLogin=()=>requireReading(title,open)
    auth('login')
    return
   }
-  if(!resp.ok)throw Error()
-  if(!libraryData){
-   libraryData=data
-   for(const s of stories){
-    s.chapters=data.books[s.id][0]
-    s.search=s.publicIndex+' '+normalize(s.chapters.flat().join(' '))
-   }
-  }
   readingTitle=''
-  open(libraryData)
+  open(data)
  }catch{
   if(token===readRequest)show('<h2>Unable to open story</h2><p>Check your internet connection and try again.</p>')
+ }finally{
+  clearTimeout(feedback)
+  if($('#toast').textContent==='Opening '+title+'…')toast('')
  }
 }
 function documentary(s,link=true){
@@ -654,11 +657,23 @@ function expireSession(){
 function checkExpiry(){
  if(expiresAt&&Date.now()>=expiresAt)expireSession()
 }
-document.addEventListener('visibilitychange',checkExpiry)
+document.addEventListener('visibilitychange',()=>{
+ checkExpiry()
+ if(!document.hidden&&me.user){
+  const version=sessionVersion
+  api('me?session=1').then(data=>{
+   if(version===sessionVersion&&data.user!==me.user)expireSession()
+  }).catch(()=>{})
+ }
+})
+window.addEventListener('storage',e=>{if(e.key==='epoch:logout')expireSession()})
 window.addEventListener('pageshow',checkExpiry)
 async function account(){
  const requested=Date.now()
- me=await api('me')
+ const result=await api('me')
+ if(me.user&&result.user!==me.user)clearReading()
+ me=result
+ if(me.user)prepareLibrary().catch(()=>{})
  clearTimeout(expiryTimer)
  expiresAt=me.user&&Number.isFinite(me.remainingMs)?requested+me.remainingMs:0
  if(expiresAt)expiryTimer=setTimeout(expireSession,Math.max(0,expiresAt-Date.now()))
@@ -777,7 +792,7 @@ document.addEventListener('click',async e=>{
  }
  case 'worldItem':case 'talesItem':case 'livesItem':case 'mysteryItem':explore(a.slice(0,-4),+id);break
  case 'person':explore('lives',+id);break
- case 'logout':await api('auth',{mode:'logout'});clearReading();await account();dialog.close();break
+ case 'logout':await api('auth',{mode:'logout'});localStorage.setItem('epoch:logout',Date.now());clearReading();await account();dialog.close();break
  }}catch(err){error(err)}
 })
 
@@ -798,13 +813,7 @@ function explore(view='atlas',start){
  const tab=panel.querySelector('[aria-pressed=true]')
  if(tab)tab.scrollIntoView?.({block:'nearest',inline:'center'})
  const context=toolsForView()
- if(view==='catalogue'){
-  const loading=document.createElement('p');loading.textContent='Loading catalogue…';panel.append(loading)
-  catalogue().then(rows=>{
-   if(!loading.isConnected)return
-   loading.remove();browse(context,rows,timelineMode,start)
-  }).catch(()=>{loading.textContent='The catalogue is unavailable. Reopen All history to retry.'})
- }
+ if(view==='catalogue')browse(context,fullIndex,timelineMode,start)
  if(['world','lives','tales','mystery'].includes(view))archive(context,view,start)
  if(['year','families','today'].includes(view))historyTools(context,view)
  if(view==='games'){game(context);reopen=()=>explore(view)}
