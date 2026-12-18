@@ -36,7 +36,7 @@ export function archive(ctx,view,start){
   input.oninput=()=>{
    term=input.value
    wrap.querySelector('.archiveGrid').innerHTML=items.map(([name,era,n],i)=>(!region||area[i][0]===region||region==='Asia'&&area[i][0]==='India')&&clean((view==='world'?area[i].join(' ')+' ':'')+items[i].join(' ')+' '+(name.includes('Bush')?'George Bush ':'')+(era.includes('Nazi')||era.includes('Japan')&&i>10?'WW2 WWII World War II ':'')).includes(clean(term.trim()))?'<button data-index="'+i+'">'+(picture(n)?'<img src="'+picture(n)+'" alt="" loading=lazy>':'<span class=roman>?</span>')+'<span>'+name+'<small>'+era+'</small></span></button>':'').join('')||'<p>No results. Try another name.</p>'
-   wrap.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>detail(+b.dataset.index))
+   wrap.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>ctx.explore(view,+b.dataset.index))
   }
   input.oninput();top()
  }
@@ -72,7 +72,7 @@ export function archive(ctx,view,start){
   const back=wrap.querySelector('.backShelf')
   back.hidden=Number.isInteger(start)
   back.onclick=list
-  wrap.querySelector('.forwardShelf').onclick=()=>detail((i+1)%items.length)
+  wrap.querySelector('.forwardShelf').onclick=()=>ctx.explore(view,(i+1)%items.length)
   top()
  }
  if(Number.isInteger(start))detail(start);else list()

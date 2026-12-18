@@ -8,7 +8,7 @@ import {previews} from './previews.js'
 import {settings} from './settings.js'
 import {hindi} from './hindi.js'
 import {museum,alternate} from './museum.js'
-import {archive,archiveMatches} from './archive.js'
+import {archive,archiveMatches,shelves} from './archive.js'
 import {passport,quiz,poll} from './activities.js'
 import {atlas} from './atlas.js'
 import {notes} from './notes.js'
@@ -25,50 +25,119 @@ let filtered=stories,pos=4,folk=false,me={},saved=[],timer,notice,room,chapter=0
 const current=()=>filtered[pos], byId=id=>stories.find(s=>s.id===id)
 function toast(t){clearTimeout(notice);$('#toast').textContent=t;notice=setTimeout(()=>$('#toast').textContent='',2100)}
 function stop(){clearInterval(timer);version++}
-const trail=[]
-let readerTrail=[],reopen=null,restoring=false
+// Only an opaque marker goes into browser history. Keep DOM, scroll offsets
+// and reading state in this document, never in URLs or persistent storage.
+let reopen=null,restoring=false,navigating=false
 const backButton=$('#panelBack')
-function snapshot(){
- const nodes=[...panel.childNodes]
- return {nodes:reopen?[]:nodes,wide:dialog.classList.contains('wide'),top:dialog.scrollTop,reopen,auth:!!panel.querySelector("input[type=password]")}
+const visits=new Map()
+let sessionKey=performance.now(),level=0
+const marker=()=>({epoch:sessionKey,level})
+const rootURL=location.pathname+location.search
+history.replaceState(marker(),'',location.href)
+function capture(){
+ const view={pos,welcome,selection,selectedDate,y:scrollY,reading:!reader.hidden,offset:reader.scrollTop}
+ if(dialog.open){
+  // Never keep recovery keys or submitted credentials in the back stack.
+  if(panel.querySelector('code'))return null
+  view.panel={nodes:reopen?[]:[...panel.childNodes],wide:dialog.classList.contains('wide'),
+   top:dialog.scrollTop,reopen,
+   tab:panel.querySelector('.exploreTabs')?.scrollLeft||0}
+ }
+ return view
 }
-function rememberPanel(){
- if(!dialog.open||restoring||panel.querySelector('code,#saveProfile')||(me.user&&panel.querySelector('input[type=password]')))return
- trail.push(snapshot())
- if(trail.length>16)trail.shift()
+function savePage(){
+ const state=capture()
+ if(state)visits.set(level,state)
+ else visits.delete(level)
 }
-function restorePanel(){
- const page=trail.pop()
- if(!page){dialog.close();return}
- stop();readRequest++;reopen=null
+function enter(url=location.href){
+ if(restoring)return
+ // Login and recovery are one temporary step, replaced by the requested reading.
+ if(dialog.open&&panel.querySelector('code,input[type=password]')){
+  history.replaceState(marker(),'',url)
+  return
+ }
+ savePage()
+ for(const i of visits.keys())if(i>level||i<level-32)visits.delete(i)
+ level++
+ history.pushState(marker(),'',url)
+}
+function resetNavigation(){
+ visits.clear()
+ level=0
+ navigating=false
+ sessionKey=performance.now()
+ history.replaceState(marker(),'',rootURL)
+}
+function back(all=false){
+ if(navigating)return
+ readRequest++
+ let target=level-1
+ if(all)while(target>0&&visits.get(target)?.panel)target--
+ if(target>=0&&history.state?.epoch===sessionKey){
+  navigating=true
+  history.go(target-level)
+ }else if(dialog.open)dialog.close()
+ else if(!reader.hidden)exitReader()
+ else if(selection)landing()
+}
+backButton.onclick=()=>back()
+dialog.oncancel=e=>{e.preventDefault();back()}
+function restorePage(state){
+ stop()
+ readRequest++
+ resumeAfterLogin=null
+ readingTitle=''
+ reopen=null
  restoring=true
  try{
-  if(!page.auth){resumeAfterLogin=null;readingTitle=''}
+  if(!state?.panel)dialog.close()
+  if(!state){exitReader(false);landing();return}
+  if(state.reading&&me.user&&libraryData){
+   if(reader.hidden||pos!==state.pos)travel(state.pos,i=>mountReader(stories[i],false,i))
+   reader.scrollTop=state.offset
+   renderReading()
+  }else{
+   exitReader(false)
+   if(state.selection){
+    if(selection!==state.selection)timelineMode(state.selection)
+    selectDate(state.selectedDate)
+   }else if(selection||pos!==state.pos||welcome!==state.welcome){
+    travel(state.pos,i=>paintScene(i,state.welcome))
+   }
+   scrollTo({top:state.y,behavior:'instant'})
+  }
+  const page=state.panel
+  if(!page)return
   if(page.reopen)page.reopen(page.top)
   else{
    dialog.classList.toggle('wide',page.wide)
    panel.replaceChildren(...page.nodes)
    if(!dialog.open)dialog.showModal()
   }
+  const strip=panel.querySelector('.exploreTabs')
+  if(strip)strip.scrollLeft=page.tab
+  dialog.scrollTop=page.top
+  backButton.focus({preventScroll:true})
  }finally{restoring=false}
- dialog.scrollTop=page.top
- backButton.focus({preventScroll:true})
 }
-backButton.onclick=()=>{
- const shelf=panel.querySelector('.backShelf:not([hidden])')
- if(shelf){shelf.click();return}
- restorePanel()
-}
-function returnFromReader(){
- const previousDates=filmOrigin
- filmOrigin=null
- exitReader()
- if(previousDates&&!readerTrail.length){timelineMode(previousDates.rows);selectDate(previousDates.i);return}
- if(readerTrail.length){trail.splice(0,trail.length,...readerTrail);readerTrail=[];restorePanel()}
-}
-function show(html){rememberPanel();reopen=null;readRequest++;dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
-dialog.onclose=()=>{if(dialog.open)return;trail.length=0;reopen=null;readRequest++;stop();readingTitle='';resumeAfterLogin=null;if(document.body.classList.contains('booting'))landing()}
-dialog.onclick=e=>{if(e.target===dialog){dialog.close()}}
+window.addEventListener('popstate',e=>{
+ navigating=false
+ checkExpiry()
+ if(e.state?.epoch!==sessionKey){
+  resetNavigation()
+  restorePage(null)
+  return
+ }
+ savePage()
+ level=e.state.level
+ const state=visits.get(level)
+ visits.delete(level)
+ restorePage(state)
+})
+function show(html){enter();reopen=null;readRequest++;dialog.classList.remove('wide');toggle(false);stop();panel.innerHTML=html+'<div id=error role=alert></div>';if(!dialog.open)dialog.showModal();dialog.scrollTop=0;panel.querySelector('input,textarea')?.focus()}
+dialog.onclose=()=>{if(dialog.open)return;reopen=null;readRequest++;stop();readingTitle='';resumeAfterLogin=null;if(document.body.classList.contains('booting'))landing()}
+dialog.onclick=e=>{if(e.target===dialog)back(true)}
 function marks(){$$('[data-do^="mark:"]').forEach(b=>{let on=saved.includes(b.dataset.do.split(':')[1]);b.classList.toggle('marked',on);b.setAttribute('aria-label',on?'Remove bookmark':'Bookmark story');b.setAttribute('aria-pressed',on)})}
 import {media} from './media.js'
 const pages=["Great_Pyramid_of_Giza", "Battle_of_the_Hydaspes", "Ashoka", "Assassination_of_Julius_Caesar", "Silk_Road", "Viking_Age", "Mohenjo-daro", "The_Buddha", "Hua_Mulan", "King_Arthur", "Genghis_Khan", "Mansa_Musa", "Gutenberg_Bible", "Zheng_He", "Taj_Mahal", "Storming_of_the_Bastille", "Partition_of_India", "Apollo_11", "Tikal", "Lascaux", "Baghdad", "Rani_of_Jhansi", "Meiji_Restoration", "Western_Front_(World_War_I)", "World_War_II", "Fall_of_the_Berlin_Wall", "Polynesian_navigation"]
@@ -122,12 +191,12 @@ function toggle(on){
 }
 // The range stays mounted throughout the gesture, including viewport changes.
 const rail=$id('ruler'),slider=$id('timeline'),ticks=$id('ticks')
-let filmOrigin=null
 let fullIndex=assemble(metadata),selection=null,selectedDate=0
 const eraCard=$('#eraCard')
 function timelineMode(rows){
  if(!rows.length)return
- if(!reader.hidden)exitReader()
+ enter(rootURL)
+ if(!reader.hidden)exitReader(false)
  dialog.close()
  landing()
  selection=rows
@@ -346,7 +415,7 @@ function resize(){
 window.onresize=resize
 window.onpointermove=e=>{if(e.pointerType!=='mouse')return;mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
 for(const event of ['wheel','touchstart'])window.addEventListener(event,()=>{if(playing)toggle(false)},{passive:true})
-window.onkeydown=e=>{if(dialog.open||e.target===slider)return;if(!reader.hidden){if(e.key==='Escape')returnFromReader();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')stepBy(1);if(e.key==='ArrowLeft')stepBy(-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
+window.onkeydown=e=>{if(dialog.open||e.target===slider)return;if(!reader.hidden){if(e.key==='Escape')back();if(e.key==='/'){e.preventDefault();library(false)}return}if(e.key==='ArrowRight')stepBy(1);if(e.key==='ArrowLeft')stepBy(-1);if(e.key==='/'){e.preventDefault();library(false)}if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle(!playing)}}
 function tick(t){
  requestAnimationFrame(tick)
  const dt=Math.max(0,Math.min(40,t-previous));previous=t
@@ -500,14 +569,13 @@ function exitReader(clear=true){
  savePosition();reader.hidden=true;document.body.classList.remove('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=false
  reader.replaceChildren()
- if(clear)history.replaceState(null,'',location.pathname+location.search)
+ if(clear)history.replaceState(marker(),'',rootURL)
  scrollTo(0,0);p=0;start=performance.now()
  $('#longRead').focus({preventScroll:true})
 }
 let libraryTask=null,sessionVersion=0,libraryData=null,readRequest=0,readingTitle=''
 function clearReading(){
- filmOrigin=null
- readerTrail=[];trail.length=0;
+ resetNavigation()
  sessionVersion++;libraryTask=null;libraryData=null
  for(const s of stories){s.chapters=books[s.id][0];s.search=s.publicIndex}
  if(!reader.hidden)exitReader()
@@ -557,14 +625,9 @@ function documentary(s,link=true){
  requireReading(s.title,()=>travel(stories.indexOf(s),i=>mountReader(s,link,i)))
 }
 function mountReader(s,link,i){
- if(reader.hidden)filmOrigin=selection?{rows:selection,i:selectedDate}:null
- if(dialog.open){
-  rememberPanel()
-  readerTrail=trail.splice(0)
- }else if(reader.hidden)readerTrail=[]
+ if(link)enter(rootURL+'#story/'+s.slug)
  savePosition();dialog.close()
  paintScene(i);const id=+s.id
- if(link&&location.hash!=='#story/'+s.slug)history.pushState(null,'','#story/'+s.slug)
  const next=stories[(pos+1)%stories.length]
  const lang=language(),hi=lang!=='en'
  const [summary,units,unit]={hi:['हिन्दी सारांश',' भाग','भाग '],es:['Resumen',' partes','Parte '],fr:['Résumé',' parties','Partie '],en:['',' chapters','Chapter ']}[lang]
@@ -574,7 +637,7 @@ function mountReader(s,link,i){
  api('activity',{}).catch(()=>{})
  reader.hidden=false;document.body.classList.add('reading')
  for(const el of $$('body>main,body>header,body>footer,body>.side'))el.inert=true
- reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+(readerTrail.length||filmOrigin?'Back':'Preview'),'')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+text.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+text.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
+ reader.innerHTML='<div class=readBar>'+btn('return',icon('left')+(level?'Back':'Preview'),'')+btn('search','Stories','')+'<select aria-label="Jump to chapter" id=jump>'+text.chapters.map(([name],i)=>'<option value="'+i+'">'+(i+1)+' / '+text.chapters.length+' · '+esc(name)+'</option>').join('')+'</select>'+btn('music','Music','')+btn('sources','Sources','')+btn('mark:'+s.id,icon('save'),'')+'<div id=readMeter></div></div>'+
  '<div class=readingGrid><div class=visual><img alt=""><img alt=""><canvas aria-hidden=true></canvas><button class=artCredit data-do=inspect></button></div>'+
  '<div class=copy lang="'+lang+'"><div class=front><div class=over>'+(s.legend||s.region)+' · '+s.date+'</div><h2>'+text.title+'</h2><small>'+s.place+' &nbsp; / &nbsp; '+(hi?summary:s.time+' min read')+' &nbsp; / &nbsp; '+text.chapters.length+units+'</small><div class=listenControls>'+'<label>Language <select id=readLanguage><option value=en>English · Full story</option><option value=hi>हिन्दी · सारांश</option><option value=es>Español · Resumen</option><option value=fr>Français · Résumé</option></select></label>'+btn('explore:atlas','Explore')+btn('know','Did you know?')+'<label>Volume <input aria-label="Music volume" id=volume type=range min=0 max=100></label></div></div>'+
  text.chapters.map(([name,...paras],i)=>'<section class=part><div class=over>'+unit+''+String(i+1).padStart(2,'0')+'</div><h3>'+esc(name)+'</h3>'+paras.map(para=>'<p>'+esc(para)+'</p>').join('')+'</section>').join('')+
@@ -637,9 +700,7 @@ window.addEventListener('pagehide',savePosition)
 function route(){
  const s=stories.find(s=>location.hash==='#story/'+s.slug)
  if(s){go(stories.indexOf(s));documentary(s,false)}
- else if(readerTrail.length||filmOrigin)returnFromReader();else exitReader(false)
 }
-window.addEventListener('popstate',route)
 
 async function api(path,data){
  const res=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
@@ -648,7 +709,7 @@ async function api(path,data){
 let expiryTimer,expiresAt=0
 function expireSession(){
  if(!me.user)return
- clearTimeout(expiryTimer);expiresAt=0;readerTrail=[];trail.length=0
+ clearTimeout(expiryTimer);expiresAt=0
  readRequest++;stop();clearReading();dialog.close();panel.replaceChildren()
  me={user:null,local:true};saved=[];marks()
  $('#account').innerHTML=btn('login','Log in','')+btn('signup','Sign up','primary')
@@ -682,11 +743,10 @@ async function account(){
 }
 let resumeAfterLogin=null
 function finishAuth(){
- while(trail.at(-1)?.auth)trail.pop()
  const resume=resumeAfterLogin
  resumeAfterLogin=null
  if(resume)resume()
- else dialog.close()
+ else back()
 }
 function auth(mode){
  const signup=mode==='signup',reset=mode==='reset'
@@ -702,12 +762,15 @@ function auth(mode){
  (mode==='login'?btn('reset','Forgot password?','')+btn('signup','Sign up',''):btn('login','Log in',''))+'</div>')
  reopen=()=>auth(mode)
  submit(async data=>{
+  const form=panel.querySelector('form')
   const result=await api('auth',{mode,...data})
   if(result.recovery){
    show('<h2>Save your recovery key</h2><p>'+(reset?'Your password has changed. Your previous key no longer works. ':'')+'Keep this key private. It is shown only once and is required to reset your password.</p><code style="user-select:all;display:block;padding:15px;background:#080808">'+esc(result.recovery)+'</code><div class=row>'+btn('copykey','Copy key')+btn('finish','I saved my key','primary')+'</div>')
   }
-  await account()
-  if(!result.recovery)finishAuth()
+  const finish=result.recovery&&panel.querySelector('[data-do=finish]')
+  if(finish)finish.disabled=true
+  try{await account()}finally{if(finish)finish.disabled=false}
+  if(!result.recovery&&form.isConnected&&dialog.open)finishAuth()
  })
 }
 function submit(fn){$('form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await fn(Object.fromEntries(new FormData(e.target)))}catch(err){error(err)}finally{b.disabled=false}}}
@@ -749,7 +812,7 @@ document.addEventListener('click',async e=>{
   if(document.fullscreenElement)await document.exitFullscreen()
   else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()
   else {b.textContent='Use browser fullscreen';break}
-  if(dialog.open)dialog.close()
+  if(dialog.open)back(true)
   break
  }
  case 'quiz':quiz(toolsForView(),s||current());break
@@ -757,19 +820,19 @@ document.addEventListener('click',async e=>{
  case 'music':break
  case 'know':welcome&&!s?topics():discovery(s||current());break
  case 'allFacts':topics();break
- case 'home':landing();break
+ case 'home':enter(rootURL);landing();break
  case 'timeline':explore('catalogue');break
  case 'entry':await openEntry(id);break
  case 'gameLogin':resumeAfterLogin=()=>explore('games');auth('login');break
  case 'join':resumeAfterLogin=()=>chat(room);auth('login');break
- case 'finish':finishAuth();break
+ case 'finish':if(!me.user)await account();if(b.isConnected&&dialog.open)finishAuth();break
  case 'copykey':await navigator.clipboard.writeText(panel.querySelector('code').textContent);b.textContent='Copied';break
- case 'close':dialog.close();break
+ case 'close':back(true);break
  case 'full':documentary(s||current());break
- case 'return':returnFromReader();break
+ case 'return':back();break
  case 'inspect':inspect();break
  case 'chapter':jumpTo(+id);break
- case 'open':travel(stories.indexOf(s),i=>{exitReader();dialog.close();paintScene(i)});break
+ case 'open':enter(rootURL);travel(stories.indexOf(s),i=>{exitReader();dialog.close();paintScene(i)});break
  case 'go':go(+id);break
  case 'next':stepBy(1);break
  case 'prev':stepBy(-1);break
@@ -786,7 +849,7 @@ document.addEventListener('click',async e=>{
  case 'room':chat(rooms.find(r=>r.id===+id));break
  case 'login':case 'reset':case 'signup':auth(a);break
  case 'profile':{
-  if(panel.querySelector('#saveProfile'))trail.pop()
+  if(panel.querySelector('#saveProfile')){back();break}
   const profile=(top=0)=>{dashboard(toolsForView(),account,chat,top);reopen=profile}
   profile();break
  }
@@ -799,6 +862,11 @@ document.addEventListener('click',async e=>{
 const evidenceLinks={"0":[["Harvard Giza Project","https://giza.fas.harvard.edu/faq/"]],"1":[["Arrian, Book V","https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V/Chapter_XIX"],["S. Sairam, research thesis","https://etheses.whiterose.ac.uk/32067/1/Sairam_S_Ancient%20History_MAR_2022.pdf#page=50"]],"5":[["National Museum of Denmark","https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/helmets/"]],"11":[["Smithsonian","https://www.smithsonianmag.com/smithsonian-institution/why-there-more-gold-meets-eye-180971937/"]],"14":[["National Museum of Asian Art","https://asia.si.edu/wp-content/uploads/2024/07/sah-babur-basics-moonlight-garden-ar.pdf#page=16"]],"17":[["NASA archive","https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/a11_h_40_5875.html"]],"25":[["City of Berlin","https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"]]}
 function toolsForView(){return {requireReading,panel,stories,current,btn,reduce,byId,esc,media,me,saved,savedPosition,show,api,toast,explore}}
 function explore(view='atlas',start){
+ if(Number.isInteger(start)&&!libraryData&&['world','lives','tales','mystery'].includes(view)){
+  const item=shelves[view].split('\n')[start]
+  if(item)requireReading(item.split('|')[0],()=>explore(view,start))
+  return
+ }
  const tabs={atlas:'Globe',catalogue:'All history',world:'World history',eras:'Meanwhile',lives:'People',year:'Time machine',families:'Families',today:'On this day',games:'Quiz rooms',tales:'Folklore',mystery:'Mysteries',museum:'Museum',fiction:'What if?',passport:'Passport',settings:'Settings',sources:'Sources'}
  if(view==='sources')return credits()
  show('<div class=exploreTabs>'+Object.entries(tabs).map(([id,title])=>'<button data-do="explore:'+id+'" aria-pressed="'+(view===id)+'">'+title+'</button>').join('')+'</div>')
