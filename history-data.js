@@ -16,12 +16,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://humanorigins.si.edu/research/whats-hot-human-origins/our-species-arose-least-300000-years-ago"
+      "https://humanorigins.si.edu/research/whats-hot-human-origins/our-species-arose-least-300000-years-ago",
+      "https://www.eva.mpg.de/fileadmin/content_files/human_evolution/Homo_Sapiens_presskit/pdf/English_PressRelease_Irhoud.pdf#page=2"
     ],
     "body": [
-      "A face that looks familiar sits beside a puzzle. The fossils from Jebel Irhoud have faces close to those of living people, yet their braincases are longer and lower. Different features of our species appeared on different schedules.",
-      "Researchers dated heated stone tools from the deposits. The results pushed evidence for early Homo sapiens deep into the past in North Africa. The date is an estimate for a site, not a birthday for humanity.",
-      "One cave cannot locate a single birthplace. The find broadened debate about how populations across Africa contributed to the emergence of our species."
+      "A face that looks familiar sits beside a puzzle. The fossils from Jebel Irhoud have faces close to those of living people, yet their braincases are longer and lower. Different features of our species appeared on different schedules. The teeth add another complication. They are unusually large by modern standards. A researcher working from a jaw alone might have reached a different conclusion from one examining the shape of the face.",
+      "Researchers dated heated stone tools from the deposits. The results pushed evidence for early Homo sapiens deep into the past in North Africa. The date is an estimate for a site, not a birthday for humanity. Fire left a clock inside the flint. Strong heating released energy trapped in its crystals. Once the stone cooled, energy from natural radiation began accumulating again. By measuring light released when samples were reheated, specialists estimated how long ago those fires burned.",
+      "One cave cannot locate a single birthplace. The find broadened debate about how populations across Africa contributed to the emergence of our species. The discovery changed the map as well as the timeline. Any account of early human evolution had to explain why people in Morocco, far from the East African sites central to earlier accounts, already shared so many features with us."
     ]
   },
   {
@@ -40,12 +41,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://whc.unesco.org/en/list/887"
+      "https://whc.unesco.org/en/list/887",
+      "https://pubmed.ncbi.nlm.nih.gov/12817084/"
     ],
     "body": [
-      "In the Wahgi Valley, a buried ditch can be as informative as a palace wall. Excavators identified successive surfaces where growers altered wet ground, made planting mounds and eventually laid out drainage systems.",
-      "Plant remains and the arrangement of the soil help researchers distinguish cultivation from gathering. Evidence for managed agriculture becomes especially persuasive around seven millennia ago. Earlier traces are open to interpretation.",
-      "Bananas and other crops could be grown from parts of plants. Looking only for the grains associated with farming in western Asia would miss much of this independent agricultural history."
+      "In the Wahgi Valley, a buried ditch can be as informative as a palace wall. Excavators identified successive surfaces where growers altered wet ground, made planting mounds and eventually laid out drainage systems. A mound lifted roots above standing water. A ditch carried water away. Both left marks that survived long after the plants themselves had rotted. The order in which those marks appeared allowed archaeologists to reconstruct how families adapted their work to the wetland.",
+      "Plant remains and the arrangement of the soil help researchers distinguish cultivation from gathering. Evidence for managed agriculture becomes especially persuasive around seven millennia ago. Earlier traces are open to interpretation. The oldest surfaces, roughly ten thousand years old, show people using plants along the swamp’s edge. By about 6,950 to 6,440 years ago growers were building mounds. The earliest clear networks of cultivation ditches came thousands of years later, around 4,350 to 3,980 years ago.",
+      "Bananas and other crops could be grown from parts of plants. Looking only for the grains associated with farming in western Asia would miss much of this independent agricultural history. One especially useful clue came from phytoliths, tiny mineral structures that form inside plants. Researchers identified traces of bananas in the soil. Those microscopic remains helped connect a large pattern of earthworks to what people actually grew."
     ]
   },
   {
@@ -64,12 +66,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://whc.unesco.org/en/list/1577/"
+      "https://whc.unesco.org/en/list/1577/",
+      "https://www.dcceew.gov.au/parks-heritage/heritage/places/national/budj-bim-tyrendarra-area"
     ],
     "body": [
-      "Lava flows left channels and pools across Gunditjmara Country in south-eastern Australia. Generations of people redirected water and built barriers that guided migrating kooyang, or short-finned eels, into places where they could be caught.",
-      "The channels worked at different water levels. Maintaining them required knowledge of seasonal movement, stone and water shared across generations. The network supported communities able to remain near dependable food supplies.",
-      "Colonial drainage disrupted waterways. Gunditjmara management and restoration today make this a continuing history of engineering, rights and care for Country."
+      "Lava flows left channels and pools across Gunditjmara Country in south-eastern Australia. Generations of people redirected water and built barriers that guided migrating kooyang, or short-finned eels, into places where they could be caught. At Tyrendarra, the building material lay underfoot. Blocks of volcanic rock could be stacked into low walls across a watercourse. A gap in a wall concentrated the flow, giving fishers a place to set a trap.",
+      "The channels worked at different water levels. Maintaining them required knowledge of seasonal movement, stone and water shared across generations. The network supported communities able to remain near dependable food supplies. The catch also posed a problem of timing. Eels moving in large numbers offered more food than a household could eat immediately. Smoking preserved part of the catch, allowing people to keep food for later and trade it with others.",
+      "Colonial drainage disrupted waterways. Gunditjmara management and restoration today make this a continuing history of engineering, rights and care for Country. Look at a stone wall in a dry channel and its purpose can be difficult to see. Follow the water through a whole season and the connection between the wall, a holding pool and a fishing place becomes much clearer. That knowledge is part of what restoration protects."
     ]
   },
   {
@@ -116,9 +119,9 @@ export const articles = [
       "https://whc.unesco.org/en/list/1557"
     ],
     "body": [
-      "From the coast at Nipisat to the inland hunting grounds of Aasivissuit, archaeological sites trace a journey across western Greenland. People moved between marine resources near the sea and caribou country inland.",
-      "Stone structures, paths and hunting installations preserve different moments in roughly 4,200 years of use. Early Paleo-Inuit occupations and later Inuit communities belong to distinct chapters. The date of the oldest remains cannot simply be assigned to every feature.",
-      "Read together, the camps show how a mobile population could invest in durable infrastructure. Knowledge of when to travel and where to gather was part of that infrastructure."
+      "From the coast at Nipisat to the inland hunting grounds of Aasivissuit, archaeological sites trace a journey across western Greenland. People moved between marine resources near the sea and caribou country inland. A winter house and a hunting camp might look like evidence for two different ways of life. Here they make more sense as stops on a seasonal route. The same family could need a substantial home for the cold months and a much lighter shelter on a journey inland.",
+      "Stone structures, paths and hunting installations preserve different moments in roughly 4,200 years of use. Early Paleo-Inuit occupations and later Inuit communities belong to distinct chapters. The date of the oldest remains cannot simply be assigned to every feature. At a caribou drive, the placement of a line of stones mattered more than the size of any one stone. Hunters could use the terrain and the line together to guide animals towards a place where other members of the group were waiting.",
+      "Read together, the camps show how a mobile population could invest in durable infrastructure. Knowledge of when to travel and where to gather was part of that infrastructure. A map of the sites preserves the route only in outline. Knowing which way to approach a herd or when a crossing was safe depended on experience passed between travellers. Those decisions rarely leave a mark in the ground."
     ]
   },
   {
@@ -137,12 +140,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://whc.unesco.org/en/list/330/"
+      "https://whc.unesco.org/en/list/330/",
+      "https://shc.stanford.edu/stanford-humanities-center/news/ancient-shells-meet-high-tech-stanford-researchers-study-sound-pre"
     ],
     "body": [
-      "High in the Andes, a ceremonial complex grew where valleys meet. Builders created plazas, platforms and interior passages. The carved stone known as the Lanzón stands deep inside the galleries.",
-      "Images combining human and animal features reappear on portable objects far from the centre. Pilgrims and specialists could carry designs, stories and practices along routes connecting the mountains, forests and coast.",
-      "Shared imagery gives a clue to the reach of religious ideas. It is much harder to infer political borders from it. The distinction matters when reconstructing societies that left no written account of their institutions."
+      "High in the Andes, a ceremonial complex grew where valleys meet. Builders created plazas, platforms and interior passages. The carved stone known as the Lanzón stands deep inside the galleries. A crowd could gather in an open court, but a narrow passage limited how many people could stand before the stone. Someone outside might hear a ceremony without seeing its source.",
+      "Images combining human and animal features reappear on portable objects far from the centre. Pilgrims and specialists could carry designs, stories and practices along routes connecting the mountains, forests and coast. Archaeologists recovered marine shells fashioned into trumpets, known as pututus. Each had travelled from the sea to a temple high in the mountains. The instruments themselves preserve evidence of the journeys that made the ceremonies possible.",
+      "Shared imagery gives a clue to the reach of religious ideas. It is much harder to infer political borders from it. The distinction matters when reconstructing societies that left no written account of their institutions. Researchers have played the instruments and studied how sound moves through the galleries. Experiments can show where a note would be audible or how difficult it might be to locate the player. What a listener believed that sound meant remains an open question."
     ]
   },
   {
@@ -165,9 +169,9 @@ export const articles = [
       "https://whc.unesco.org/en/list/15"
     ],
     "body": [
-      "At Aksum, tall stone monuments imitate multi-storey buildings, complete with doors and beams. Tombs below them connected royal authority to a landscape that travellers could recognise from a distance.",
-      "Routes across the highlands linked the kingdom to the Red Sea. Coins and inscriptions carried royal names across linguistic boundaries. In the fourth century the court adopted Christianity, a change visible in the symbols chosen for its currency.",
-      "The ruins in present-day Ethiopia were part of a larger region extending into what is now Eritrea. Modern borders divide a history made through connections across the sea."
+      "At Aksum, tall stone monuments imitate multi-storey buildings, complete with doors and beams. Tombs below them connected royal authority to a landscape that travellers could recognise from a distance. Some of these apparent buildings were each cut from a single piece of stone. Look closely at a doorway and there is nowhere to enter. The sculptor had reproduced the details of a built house on a monument intended to stand over the dead.",
+      "Routes across the highlands linked the kingdom to the Red Sea. Coins and inscriptions carried royal names across linguistic boundaries. In the fourth century the court adopted Christianity, a change visible in the symbols chosen for its currency. A coin gave the king a different kind of visibility. A merchant could carry his image and titles far beyond the reach of anyone who had seen the great monuments. When crosses appeared on Aksumite coins, the court’s change of faith travelled along those same routes.",
+      "The ruins in present-day Ethiopia were part of a larger region extending into what is now Eritrea. Modern borders divide a history made through connections across the sea. Aksum also remained a religious centre after its political influence diminished. For Ethiopian Christians the city has a living sacred geography, one that overlaps the ancient royal landscape visitors encounter among the stelae."
     ]
   },
   {
@@ -234,12 +238,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://whc.unesco.org/en/list/1099"
+      "https://whc.unesco.org/en/list/1099",
+      "https://repository.up.ac.za/bitstream/handle/2263/42472/Duffey_Mapungubwe_2012.pdf#page=9"
     ],
     "body": [
-      "Where the Shashe and Limpopo rivers meet, farming and herding communities developed a centre of political authority. At Mapungubwe, the hilltop and the settlement below it became sharply differentiated spaces.",
-      "Gold objects in graves and glass beads from distant workshops reveal both local craft and long-distance connections. Goods could travel through several intermediaries before reaching ports on the Indian Ocean.",
-      "The centre declined late in the thirteenth century as regional power shifted. Its archaeology helps explain the networks within which Great Zimbabwe later flourished. It also challenges colonial accounts that denied the antiquity of complex African states."
+      "Where the Shashe and Limpopo rivers meet, farming and herding communities developed a centre of political authority. At Mapungubwe, the hilltop and the settlement below it became sharply differentiated spaces. The people living at the summit depended on households in the surrounding valley for food and labour. Looking at the hill alone would leave most of the population out of the history of the kingdom.",
+      "Gold objects in graves and glass beads from distant workshops reveal both local craft and long-distance connections. Goods could travel through several intermediaries before reaching ports on the Indian Ocean. A small rhinoceros offers a close view of the work involved. A craftsperson shaped thin sheets of gold over a carved wooden body and secured them with tiny pins. The wood decayed. The surviving gold still follows the curve of the animal’s back.",
+      "The centre declined late in the thirteenth century as regional power shifted. Its archaeology helps explain the networks within which Great Zimbabwe later flourished. It also challenges colonial accounts that denied the antiquity of complex African states. The rhinoceros is often photographed by itself. Its burial context gives it another meaning. Someone chose to place a valuable object with the dead, a decision that links craftsmanship to ideas about rank and remembrance."
     ]
   },
   {
@@ -261,9 +266,9 @@ export const articles = [
       "https://whc.unesco.org/en/list/1503/"
     ],
     "body": [
-      "On a reef beside Pohnpei, builders arranged basalt columns and coral fill into artificial islets. Canals carried people between precincts. Moving the stone required sustained cooperation and intimate knowledge of the water.",
-      "The complex was a centre of the Saudeleur dynasty. Different islets held residences, ritual spaces and tombs. Their separation across the water made rank and restricted access visible in the design of the settlement.",
-      "Oral traditions preserve accounts of the builders and the end of Saudeleur rule. Archaeological dating addresses different questions about the sequence of construction. Both matter to the history of the place."
+      "On a reef beside Pohnpei, builders arranged basalt columns and coral fill into artificial islets. Canals carried people between precincts. Moving the stone required sustained cooperation and intimate knowledge of the water. More than a hundred islets form the complex. To make even one, builders had to create an edge strong enough to hold loose material in place as water moved around it. Long pieces of dark basalt laid across one another gave the walls their distinctive layered appearance.",
+      "The complex was a centre of the Saudeleur dynasty. Different islets held residences, ritual spaces and tombs. Their separation across the water made rank and restricted access visible in the design of the settlement. Much of the monumental building dates to between 1200 and 1500. The construction of a new precinct called for food for the workers as well as stone. Its rulers depended on people and resources drawn from a much wider area of Pohnpei.",
+      "Oral traditions preserve accounts of the builders and the end of Saudeleur rule. Archaeological dating addresses different questions about the sequence of construction. Both matter to the history of the place. Today a change in a canal can threaten a wall. As channels fill with sediment, mangroves take root and their growth can disturb the masonry. Keeping the waterways open is part of conserving the buildings."
     ]
   },
   {
@@ -282,12 +287,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://whc.unesco.org/en/list/603"
+      "https://whc.unesco.org/en/list/603",
+      "https://web.astronomicalheritage.net/index.php/show-entity?identity=000030&idsubentity=001"
     ],
     "body": [
-      "Samarkand had been a crossroads for centuries when Timur made it his capital. Conquest brought wealth and skilled workers, including artisans forcibly resettled from other cities.",
-      "Builders covered monumental entrances with glazed tile and raised domes above courtyards. Later, under Ulugh Beg, a madrasa and observatory helped turn the city into a centre of mathematical astronomy.",
-      "Visitors see the architectural legacy most easily. Reading it alongside the movement of workers reveals both the exchange of techniques and the coercion that helped finance imperial splendour."
+      "Samarkand had been a crossroads for centuries when Timur made it his capital. Conquest brought wealth and skilled workers, including artisans forcibly resettled from other cities. The Registan was one place where the ambitions of successive rulers became visible. Today three monumental buildings frame the square. A student arriving in the early fifteenth century would have seen a different place. The madrasa of Ulugh Beg came first. The two buildings facing it across the square and along its third side followed centuries later.",
+      "Builders covered monumental entrances with glazed tile and raised domes above courtyards. Later, under Ulugh Beg, a madrasa and observatory helped turn the city into a centre of mathematical astronomy. The observatory’s most striking instrument was built into the ground. Along a huge graduated arc, a change of one degree occupied about seventy centimetres. Even a sixtieth of a degree took up more than a centimetre. A tiny difference in the apparent height of a star became a distance an observer could read against a scale.",
+      "Visitors see the architectural legacy most easily. Reading it alongside the movement of workers reveals both the exchange of techniques and the coercion that helped finance imperial splendour. The observations outlived the building. Tables of stellar positions could travel in manuscript copies, giving astronomers elsewhere a set of measurements to compare with their own. Part of the great arc survives underground, a rare chance to see the instrument behind the numbers."
     ]
   },
   {
@@ -308,12 +314,13 @@ export const articles = [
     "type": "Event",
     "sources": [
       "https://whc.unesco.org/en/list/119/",
-      "https://whc.unesco.org/en/documents/139085/"
+      "https://whc.unesco.org/en/documents/139085/",
+      "https://www.unesco.org/sites/default/files/medias/fichiers/2025/03/memoryoftheworldscearnewsletter2017-4dec21.pdf#page=10"
     ],
     "body": [
-      "Caravans linking the Niger River to North Africa carried paper and books alongside salt and other merchandise. In Timbuktu, students studied with particular scholars, copied texts and built relationships that crossed the desert.",
-      "Mosques including Sankore anchored networks of learning. Manuscripts on law, religious interpretation and astronomy circulated through households as well as teaching centres. A copy might preserve notes left by successive readers.",
-      "Family collections kept much of this writing alive through political upheaval. The story of the manuscripts is inseparable from the labour of people who owned, copied, hid and conserved them."
+      "Caravans linking the Niger River to North Africa carried paper and books alongside salt and other merchandise. In Timbuktu, students studied with particular scholars, copied texts and built relationships that crossed the desert. A book could travel twice. A merchant might carry the paper across the Sahara, then a student might take a handwritten copy of a teacher’s text home. Each copy took time, ink and access to an earlier manuscript. A household with a good library could become a destination in its own right.",
+      "Mosques including Sankore anchored networks of learning. Manuscripts on law, religious interpretation and astronomy circulated through households as well as teaching centres. A copy might preserve notes left by successive readers. The margins matter. A reader who wrote a correction or added a short explanation left evidence of how a text was taught. Two copies of the same work can therefore tell quite different stories about the people who used them.",
+      "Family collections kept much of this writing alive through political upheaval. The story of the manuscripts is inseparable from the labour of people who owned, copied, hid and conserved them. During the armed conflict that reached Timbuktu in 2012, librarians and families moved thousands of manuscripts to Bamako. Others remained behind, and some were destroyed or stolen. Rescue brought a further challenge. Paper that had survived in a dry desert climate now needed protection from the greater humidity of the capital."
     ]
   },
   {
@@ -332,12 +339,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://whc.unesco.org/en/list/715"
+      "https://whc.unesco.org/en/list/715",
+      "https://www.britishmuseum.org/sites/default/files/2020-11/British_Museum_Magazine_Autumn2020_reducedsize.pdf#page=25"
     ],
     "body": [
-      "On Rapa Nui, Polynesian settlers developed communities on a remote volcanic island. Sculptors shaped many of the great moai from volcanic tuff. Groups transported figures from the quarry to ceremonial platforms called ahu.",
-      "Many completed figures face inland towards the communities whose ancestors they represented. Quarry remains and unfinished statues reveal stages of work that a visitor looking only at the coast might miss.",
-      "Researchers debate settlement dates, transport methods and the causes of environmental change. Explanations centred on a single sudden collapse obscure adaptation and the later violence of slave raids and introduced disease."
+      "On Rapa Nui, Polynesian settlers developed communities on a remote volcanic island. Sculptors shaped many of the great moai from volcanic tuff. Groups transported figures from the quarry to ceremonial platforms called ahu. At Rano Raraku some figures still lie attached to the hillside. Their faces and torsos are visible while stone along the back joins them to the bedrock. The carving was far advanced before the work of freeing a figure began.",
+      "Many completed figures face inland towards the communities whose ancestors they represented. Quarry remains and unfinished statues reveal stages of work that a visitor looking only at the coast might miss. Compare one of those reclining figures with a group standing upright on an ahu. Workers had to detach each sculpture without breaking it, move it across uneven ground and raise it into position at its destination. Each stage presented a different problem.",
+      "Researchers debate settlement dates, transport methods and the causes of environmental change. Explanations centred on a single sudden collapse obscure adaptation and the later violence of slave raids and introduced disease. Islanders also left another record, the signs known as rongorongo carved on wooden objects. The surviving inscriptions have yet to be securely deciphered. We cannot simply read an account of the statues from them. Archaeology and Rapa Nui oral traditions remain essential to understanding the monuments."
     ]
   },
   {
@@ -383,12 +391,13 @@ export const articles = [
     ],
     "type": "Event",
     "sources": [
-      "https://www.nasa.gov/wp-content/uploads/static/history/sputnik-timeline.html"
+      "https://www.nasa.gov/wp-content/uploads/static/history/sputnik-timeline.html",
+      "https://www.nasa.gov/history/dawn-of-the-space-age/"
     ],
     "body": [
-      "A small metal sphere with four antennas transmitted radio pulses as it circled Earth. Listeners could follow the first artificial satellite from far outside the Soviet Union. The launch site was in what is now Kazakhstan.",
-      "For Soviet scientists the signal confirmed a successful orbit. In the United States it raised fears about military competition and the quality of science education. The same machinery that carried instruments into space had military origins.",
-      "The shock accelerated civilian space programmes. Within a generation satellites were changing weather forecasting, communications and the way researchers measured Earth itself."
+      "A small metal sphere with four antennas transmitted radio pulses as it circled Earth. Listeners could follow the first artificial satellite from far outside the Soviet Union. The launch site was in what is now Kazakhstan. On 4 October 1957, an object about the size of a beach ball began making a circuit of Earth roughly every 96 minutes. A listener who missed one pass could wait for another. With a suitable receiver, a person at home could hear a machine that had already crossed an ocean.",
+      "For Soviet scientists the signal confirmed a successful orbit. In the United States it raised fears about military competition and the quality of science education. The same machinery that carried instruments into space had military origins. The distinction between a satellite and a missile seemed uncomfortably small. A rocket powerful enough to lift the 83.6-kilogram satellite into orbit offered a public demonstration of what Soviet launch technology could do. The repeated beeps made that capability audible to people who would never see the rocket.",
+      "The shock accelerated civilian space programmes. Within a generation satellites were changing weather forecasting, communications and the way researchers measured Earth itself. On 31 January 1958 the United States launched Explorer 1. Its instruments helped reveal belts of trapped radiation around Earth. Within months, the competition over who could reach orbit had produced a discovery about the environment spacecraft would have to cross."
     ]
   },
   {
@@ -411,9 +420,9 @@ export const articles = [
       "https://www.ats.aq/e/antarctictreaty.html"
     ],
     "body": [
-      "In the International Geophysical Year of 1957–58, scientists from rival political blocs shared observations from Antarctica. Twelve governments then faced a problem. Several claimed overlapping territory, while others recognised no claims at all.",
-      "On 1 December 1959 they signed a treaty in Washington. Article IV allowed governments to retain their legal positions while preventing new claims or extensions under the agreement. The parties could cooperate without settling sovereignty.",
-      "The treaty entered into force on 23 June 1961. Its provisions for inspection, scientific exchange and peaceful use made a remote continent an unusually durable experiment in Cold War diplomacy."
+      "In the International Geophysical Year of 1957–58, scientists from rival political blocs shared observations from Antarctica. Twelve governments then faced a problem. Several claimed overlapping territory, while others recognised no claims at all. Consider what it meant to build a research station in disputed territory. A government might see a permanent building as evidence of occupation. A neighbour might fear that cooperating with its scientists would amount to recognising that claim.",
+      "On 1 December 1959 they signed a treaty in Washington. Article IV allowed governments to retain their legal positions while preventing new claims or extensions under the agreement. The parties could cooperate without settling sovereignty. Article IV also addressed what would happen next. Work carried out while the treaty was in force could not be used to build a new legal case for sovereignty. That gave scientists room to plan long programmes of research without every expedition adding weight to a territorial dispute.",
+      "The treaty entered into force on 23 June 1961. Its provisions for inspection, scientific exchange and peaceful use made a remote continent an unusually durable experiment in Cold War diplomacy. Governments could designate observers to visit stations, installations and equipment. Even ships and aircraft at points where they loaded or unloaded people or supplies were open to inspection. An agreement about peace had acquired a practical way to check what happened on the ice."
     ]
   },
   {
@@ -571,12 +580,14 @@ export const articles = [
     "type": "Event",
     "sources": [
       "https://peacemaker.un.org/sites/default/files/document/files/2022/07/tltimeline.pdf#page=2",
-      "https://peacekeeping.un.org/sites/default/files/past/unmiset/index.html"
+      "https://peacekeeping.un.org/sites/default/files/past/unmiset/index.html",
+      "https://digitallibrary.un.org/record/279234/files/S_1999_944-EN.pdf#page=1",
+      "https://digitallibrary.un.org/record/417940/files/A_AC.109_2000_12-EN.pdf#page=3"
     ],
     "body": [
-      "The end of Portuguese rule in 1975 was followed by Indonesian invasion and occupation. In August 1999, a UN-organised consultation asked voters whether they accepted a proposed arrangement for autonomy within Indonesia.",
-      "A large majority rejected the proposal. Violence and displacement followed the announcement. An international force arrived and a United Nations transitional administration assumed governing responsibilities.",
-      "On 20 May 2002 Timor-Leste restored its independence. The date marked a transfer of authority. Building courts, public services and institutions accountable to citizens was a much longer project."
+      "The end of Portuguese rule in 1975 was followed by Indonesian invasion and occupation. In August 1999, a UN-organised consultation asked voters whether they accepted a proposed arrangement for autonomy within Indonesia. The wording mattered. Accepting the proposal meant remaining part of Indonesia under special autonomy. Rejecting it would open the way to separation. A voter seeking independence therefore had to choose rejection on the ballot.",
+      "A large majority rejected the proposal. Violence and displacement followed the announcement. An international force arrived and a United Nations transitional administration assumed governing responsibilities. On 30 August, 98.6 per cent of registered voters took part. The count recorded 344,580 votes against autonomy and 94,388 in favour. Those figures correspond to 78.5 and 21.5 per cent of valid votes. The unusually high turnout and the size of the majority answer two different questions about the strength of the decision.",
+      "On 20 May 2002 Timor-Leste restored its independence. The date marked a transfer of authority. Building courts, public services and institutions accountable to citizens was a much longer project. Nearly three years separated the vote from the handover. During that interval the United Nations took on tasks normally carried out by a national government. The distinction between choosing independence and exercising it was felt in everyday questions such as who could appoint a judge or run a public office."
     ]
   },
   {
@@ -606,9 +617,9 @@ export const articles = [
       "https://www.genome.gov/about-genomics/educational-resources/fact-sheets/human-genome-project"
     ],
     "body": [
-      "Imagine trying to compare pages from different copies of a book without a shared page numbering system. A publicly available reference genome gave researchers a common way to describe positions along human DNA.",
-      "An international project launched in 1990 coordinated laboratories and released sequence data as work progressed. In April 2003 the consortium announced completion of its original project goals. Highly repetitive regions still contained gaps.",
-      "Later work filled many of those gaps and broadened the range of people represented. A single reference is an immensely useful tool, but no individual or composite sequence captures all human genetic variation."
+      "Imagine trying to compare pages from different copies of a book without a shared page numbering system. A publicly available reference genome gave researchers a common way to describe positions along human DNA. The project also raised a question about ownership. Would a team have to wait for another laboratory to publish a paper before it could use a newly read stretch of DNA? The answer would shape who could take part in the research.",
+      "An international project launched in 1990 coordinated laboratories and released sequence data as work progressed. In April 2003 the consortium announced completion of its original project goals. Highly repetitive regions still contained gaps. At meetings in Bermuda in the 1990s, researchers agreed to share large amounts of sequence information rapidly in public databases. A laboratory far from the major sequencing centres could work with results while the larger project was still under way.",
+      "Later work filled many of those gaps and broadened the range of people represented. A single reference is an immensely useful tool, but no individual or composite sequence captures all human genetic variation. In 2022 the Telomere-to-Telomere Consortium announced a sequence that closed most of the remaining gaps in the earlier reference. A different effort, the human pangenome project, took up another question. What disappears from view when everybody’s DNA is compared with a single reference?"
     ]
   },
   {
@@ -824,12 +835,13 @@ export const articles = [
     "type": "Event",
     "sources": [
       "https://whc.unesco.org/en/list/174/",
-      "https://www.metmuseum.org/pt/essays/leonardo-da-vinci-1452-1519"
+      "https://www.metmuseum.org/pt/essays/leonardo-da-vinci-1452-1519",
+      "https://duomo.firenze.it/en/discover/dome"
     ],
     "body": [
-      "A competition for bronze doors, a commission for a chapel and the unfinished dome of a cathedral all drew artists to Florence. Guilds, religious institutions and wealthy families competed to leave their mark in public spaces.",
-      "Workshops taught perspective, modelling and the preparation of materials. Filippo Brunelleschi’s dome over Santa Maria del Fiore showed what a city could accomplish by bringing technical knowledge together with extraordinary financial resources.",
-      "The word Renaissance suggests a recovery of classical learning. The surviving buildings also tell a story about banking, skilled labour and the political rewards of being seen to pay for beauty."
+      "A competition for bronze doors, a commission for a chapel and the unfinished dome of a cathedral all drew artists to Florence. Guilds, religious institutions and wealthy families competed to leave their mark in public spaces. The cathedral presented an unusually public puzzle. Its builders had already established the breadth of the crossing. Whoever took on the dome had to span that enormous opening while the unfinished masonry was still vulnerable to its own weight.",
+      "Workshops taught perspective, modelling and the preparation of materials. Filippo Brunelleschi’s dome over Santa Maria del Fiore showed what a city could accomplish by bringing technical knowledge together with extraordinary financial resources. The familiar red silhouette conceals a second dome. An inner shell and an outer one are joined by ribs. Between them runs a stairway. Visitors making the climb can see a part of the building that disappears entirely from the square below.",
+      "The word Renaissance suggests a recovery of classical learning. The surviving buildings also tell a story about banking, skilled labour and the political rewards of being seen to pay for beauty. Work on the cathedral began in the thirteenth century, and Brunelleschi’s dome rose between 1420 and 1436. People who paid for the first stages could never have seen the skyline their contributions helped create."
     ]
   },
   {
@@ -937,9 +949,9 @@ export const articles = [
       "https://nzhistory.govt.nz/war/the-gallipoli-campaign/25-april-1915"
     ],
     "body": [
-      "Allied commanders hoped to open a sea route through the Dardanelles to Russia. After naval attempts failed, British, French, Australian and New Zealand forces were among those committed to a landing on the Ottoman peninsula.",
-      "On 25 April troops came ashore at several points. The steep ground and determined Ottoman defence prevented the anticipated advance. Months of fighting produced severe losses before the Allies withdrew.",
-      "In Australia and New Zealand the landing became central to national remembrance. In Türkiye the defence of Çanakkale is remembered as a success against invasion. Those different commemorations draw on the same campaign."
+      "Allied commanders hoped to open a sea route through the Dardanelles to Russia. After naval attempts failed, British, French, Australian and New Zealand forces were among those committed to a landing on the Ottoman peninsula. For the Ottoman defenders, the waterway guarded the approach to Constantinople, the imperial capital. The high ground overlooking the strait gave shore batteries a commanding position. To get the fleet through, the Allies now expected infantry to take the heights.",
+      "On 25 April troops came ashore at several points. The steep ground and determined Ottoman defence prevented the anticipated advance. Months of fighting produced severe losses before the Allies withdrew. The main British landing was at Cape Helles in the south. Farther north, Australian and New Zealand troops climbed out of a narrow strip of beach into a maze of steep ridges and gullies. Supplying the men above and carrying the wounded back down meant crossing that same difficult ground repeatedly.",
+      "In Australia and New Zealand the landing became central to national remembrance. In Türkiye the defence of Çanakkale is remembered as a success against invasion. Those different commemorations draw on the same campaign. The choice of anniversary is revealing. Anzac Day falls on 25 April, the day the troops landed. A campaign that ended in evacuation is remembered through its opening hours, when the outcome was still unknown."
     ]
   },
   {
@@ -1038,9 +1050,9 @@ export const articles = [
       "https://www.canada.ca/en/canadian-heritage/services/provincial-territorial-symbols-canada/nunavut.html"
     ],
     "body": [
-      "Maps of northern Canada once grouped much of the Arctic within the Northwest Territories. Inuit organisations argued that political boundaries and control of land should reflect the people living across the eastern Arctic.",
-      "Negotiations produced the Nunavut Land Claims Agreement and federal legislation in 1993. On 1 April 1999 a new territory came into being with Iqaluit as its capital. Its name means our land in Inuktitut.",
-      "The land claims agreement recognised specific Inuit rights. The territorial government serves all residents. Keeping those institutions distinct helps explain how Indigenous rights and a public government operate together."
+      "Maps of northern Canada once grouped much of the Arctic within the Northwest Territories. Inuit organisations argued that political boundaries and control of land should reflect the people living across the eastern Arctic. Drawing a boundary across the Arctic meant deciding how to govern communities separated by vast stretches of land and sea. A capital would serve people living both on the mainland and on islands scattered across the Arctic Archipelago.",
+      "Negotiations produced the Nunavut Land Claims Agreement and federal legislation in 1993. On 1 April 1999 a new territory came into being with Iqaluit as its capital. Its name means our land in Inuktitut. Two decisions took separate legal forms. One settled claims concerning land and resources. The other provided for the division of the Northwest Territories and a new public administration. Six years passed between the legislation and the opening of that government.",
+      "The land claims agreement recognised specific Inuit rights. The territorial government serves all residents. Keeping those institutions distinct helps explain how Indigenous rights and a public government operate together. The new flag put two familiar guides side by side. An inuksuk marks a place on the land. Above it the North Star offers a reference in the sky. Both were ways of finding one’s bearings long before the boundary appeared on a map of Canada."
     ]
   },
   {
